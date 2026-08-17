@@ -1,54 +1,51 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, router, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import 'react-native-reanimated';
 import '../global.css';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { AuthProvider } from '../contexts/AuthContext';
+import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { EmpresaProvider } from '../contexts/empresaContext';
-import { isAuthenticated } from '../services/auth';
 
 export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-export default function RootLayout() {
+function Navigation() {
   const colorScheme = useColorScheme();
-  const [autenticado, setAutenticado] = useState<boolean | null>(null);
+  const { user, loading } = useAuth();
   const navigationState = useRootNavigationState();
 
   useEffect(() => {
-    async function verificarAuth() {
-      const ok = await isAuthenticated();
-      setAutenticado(ok);
-    }
-    verificarAuth();
-  }, []);
-
-  useEffect(() => {
     if (!navigationState?.key) return;
-    if (autenticado === false) {
+    if (!loading && !user) {
       router.replace('/login');
     }
-  }, [autenticado, navigationState?.key]);
+  }, [loading, user, navigationState?.key]);
 
-  if (autenticado === null) return null;
+  if (loading) return null;
 
+  return (
+    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <Stack>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="cadastro" options={{ headerShown: false }} />
+        <Stack.Screen name="cadastro-empresa" options={{ headerShown: false }} />
+        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+      </Stack>
+      <StatusBar style="auto" />
+    </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
   return (
     <AuthProvider>
       <EmpresaProvider>
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-          <Stack>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="login" options={{ headerShown: false }} />
-            <Stack.Screen name="cadastro" options={{ headerShown: false }} />
-            <Stack.Screen name="cadastro-empresa" options={{ headerShown: false }} />
-            <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-          </Stack>
-          <StatusBar style="auto" />
-        </ThemeProvider>
+        <Navigation />
       </EmpresaProvider>
     </AuthProvider>
   );

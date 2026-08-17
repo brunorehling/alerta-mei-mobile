@@ -1,3 +1,4 @@
+import { useAuth } from '@/contexts/AuthContext'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { router } from 'expo-router'
 import { useState } from 'react'
@@ -18,11 +19,13 @@ export default function Login() {
     resolver: zodResolver(schema),
   })
   const [carregando, setCarregando] = useState(false)
+  const { refetchUser } = useAuth()
 
   const onSubmit = async (dados: LoginForm) => {
     try {
       setCarregando(true)
       await login(dados)
+      await refetchUser()
       router.replace('/(tabs)')
     } catch (err) {
       Alert.alert('Erro', 'Email ou senha incorretos.')

@@ -10,39 +10,48 @@ interface User {
 interface AuthContextType {
   user: User | null
   loading: boolean
+  refetchUser: () => Promise<void>
 }
 
-const AuthContext = createContext<AuthContextType>({ user: null, loading: true })
+const AuthContext = createContext<AuthContextType>({
+  user: null,
+  loading: true,
+  refetchUser: async () => {},
+})
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
-useEffect(() => {
-  async function carregarUsuario() {
+  const carregarUsuario = async () => {
     const autenticado = await isAuthenticated()
-    console.log('autenticado?', autenticado)
     if (!autenticado) {
+      setUser(null)
       setLoading(false)
       return
     }
 
     try {
       const data = await getMe()
-      console.log('usuario recebido:', data)
       setUser(data)
-    } catch (err: any) {
-      console.log('erro ao buscar usuario:', err.response?.status, err.message)
+    } catch {
       setUser(null)
     } finally {
       setLoading(false)
     }
   }
 
-  carregarUsuario()
-}, [])
+  useEffect(() => {
+    carregarUsuario()
+  }, [])
+
+  const refetchUser = async () => {
+    setLoading(true)
+    await carregarUsuario()
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading }}>
+    <AuthContext.Provider value={{ user, loading, refetchUser }}>
       {children}
     </AuthContext.Provider>
   )
