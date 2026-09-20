@@ -1,7 +1,8 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack, router, useRootNavigationState } from 'expo-router';
+import NetInfo from '@react-native-community/netinfo';
+import { Stack, router, useSegments } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 import '../global.css';
 
@@ -13,19 +14,43 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-function Navigation() {
+function NavigationContent() {
   const colorScheme = useColorScheme();
   const { user, loading } = useAuth();
-  const navigationState = useRootNavigationState();
+  const segments = useSegments(); // Substitui o useRootNavigationState de forma mais estável
+  const [conexaoChecada, setConexaoChecada] = useState(false);
+  const [temInternet, setTemInternet] = useState(true);
 
+  // 1. Checa a conexão com a internet uma única vez no início
   useEffect(() => {
-    if (!navigationState?.key) return;
-    if (!loading && !user) {
+    NetInfo.fetch().then(state => {
+      setTemInternet(!!state.isConnected);
+      setConexaoChecada(true);
+    });
+  }, []);
+
+  // 2. Controla o fluxo de autenticação e redirecionamento de telas
+  useEffect(() => {
+    if (loading || !conexaoChecada) return;
+
+    const noLoginScreen = segments[0] === 'login';
+    const noCadastroScreen = segments[0] === 'cadastro';
+    const noOfflineScreen = segments[0] === 'lancamentos-offline';
+
+    // Se estiver sem internet e não estiver na tela offline, redireciona
+    if (!temInternet && !noOfflineScreen) {
+      router.replace('/lancamentos-offline');
+      return;
+    }
+
+    // Se não estiver logado e não estiver nas telas de Auth, manda para o Login
+    if (!user && !noLoginScreen && !noCadastroScreen && temInternet) {
       router.replace('/login');
     }
-  }, [loading, user, navigationState?.key]);
+  }, [loading, user, segments, conexaoChecada, temInternet]);
 
-  if (loading) return null;
+  // Enquanto carrega o estado inicial da sessão ou internet, mantém a tela em branco/splash
+  if (loading || !conexaoChecada) return null;
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
@@ -34,6 +59,7 @@ function Navigation() {
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="cadastro" options={{ headerShown: false }} />
         <Stack.Screen name="cadastro-empresa" options={{ headerShown: false }} />
+        <Stack.Screen name="lancamentos-offline" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
       </Stack>
       <StatusBar style="auto" />
@@ -41,11 +67,12 @@ function Navigation() {
   );
 }
 
+// O RootLayout apenas envelopa a aplicação com os Contexts Globais necessários
 export default function RootLayout() {
   return (
     <AuthProvider>
       <EmpresaProvider>
-        <Navigation />
+        <NavigationContent />
       </EmpresaProvider>
     </AuthProvider>
   );

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useEmpresa } from '../contexts/empresaContext';
 import { createLancamento } from '../services/lancamentos';
 
@@ -17,6 +17,8 @@ export default function LancamentoModal({ visible, onClose, onSucesso }: Lancame
   const [descricao, setDescricao] = useState('');
   const [categoriaId, setCategoriaId] = useState<number | null>(null);
   const [salvando, setSalvando] = useState(false);
+
+  if (!visible) return null;
 
   const categoriasFiltradas = categorias.filter(c =>
     c.tipo === tipo && (c.origem === origem || c.origem === 'AMBOS')
@@ -42,13 +44,9 @@ export default function LancamentoModal({ visible, onClose, onSucesso }: Lancame
     try {
       setSalvando(true);
       await createLancamento({
-        tipo,
-        origem,
-        valor: valorNum,
-        descricao,
+        tipo, origem, valor: valorNum, descricao,
         data: new Date().toISOString(),
-        empresaId: empresa.id,
-        categoriaId,
+        empresaId: empresa.id, categoriaId,
       });
       resetForm();
       onClose();
@@ -61,121 +59,100 @@ export default function LancamentoModal({ visible, onClose, onSucesso }: Lancame
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View className="flex-1 bg-black/50 justify-end">
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View className="bg-white rounded-t-3xl px-6 pt-2 pb-8 max-h-[85%]">
-            <View className="w-9 h-1 bg-gray-200 rounded-full self-center mb-5" />
-            <Text className="text-lg font-black text-gray-900 mb-5">Novo lançamento</Text>
+    <View style={styles.overlay}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ width: '100%' }}>
+        <View style={styles.sheet}>
+          <View style={styles.handle} />
+          <Text style={styles.title}>Novo lançamento</Text>
 
-            <ScrollView showsVerticalScrollIndicator={false}>
-
-              {/* TIPO */}
-              <Text className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Tipo</Text>
-              <View className="flex-row bg-gray-100 rounded-xl p-1 mb-4 gap-1">
-                <TouchableOpacity
-                  onPress={() => { setTipo('RECEITA'); setCategoriaId(null); }}
-                  className={`flex-1 py-2.5 rounded-lg items-center ${tipo === 'RECEITA' ? 'bg-white shadow-sm' : ''}`}
-                >
-                  <Text className={`text-sm font-bold ${tipo === 'RECEITA' ? 'text-gray-900' : 'text-gray-400'}`}>
-                    ↑ Entrada
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => { setTipo('DESPESA'); setCategoriaId(null); }}
-                  className={`flex-1 py-2.5 rounded-lg items-center ${tipo === 'DESPESA' ? 'bg-white shadow-sm' : ''}`}
-                >
-                  <Text className={`text-sm font-bold ${tipo === 'DESPESA' ? 'text-gray-900' : 'text-gray-400'}`}>
-                    ↓ Saída
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* VALOR */}
-              <Text className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Valor</Text>
-              <TextInput
-                className="bg-gray-100 rounded-xl px-4 py-3.5 text-xl font-black text-gray-900 mb-4"
-                placeholder="R$ 0,00"
-                placeholderTextColor="#b8b3ac"
-                keyboardType="decimal-pad"
-                value={valor}
-                onChangeText={setValor}
-              />
-
-              {/* DESCRIÇÃO */}
-              <Text className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Descrição</Text>
-              <TextInput
-                className="bg-gray-100 rounded-xl px-4 py-3.5 text-sm font-semibold text-gray-900 mb-4"
-                placeholder="Ex: Serviço prestado"
-                placeholderTextColor="#b8b3ac"
-                value={descricao}
-                onChangeText={setDescricao}
-              />
-
-              {/* CATEGORIA */}
-              <Text className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Categoria</Text>
-              <View className="flex-row flex-wrap gap-2 mb-4">
-                {categoriasFiltradas.length === 0 ? (
-                  <Text className="text-xs text-gray-400">Nenhuma categoria disponível para esse tipo.</Text>
-                ) : (
-                  categoriasFiltradas.map(cat => (
-                    <TouchableOpacity
-                      key={cat.id}
-                      onPress={() => setCategoriaId(cat.id)}
-                      className={`px-4 py-2 rounded-xl border ${
-                        categoriaId === cat.id ? 'bg-gray-900 border-gray-900' : 'bg-white border-gray-200'
-                      }`}
-                    >
-                      <Text className={`text-xs font-bold ${
-                        categoriaId === cat.id ? 'text-white' : 'text-gray-500'
-                      }`}>
-                        {cat.nome}
-                      </Text>
-                    </TouchableOpacity>
-                  ))
-                )}
-              </View>
-
-              {/* ORIGEM */}
-              <Text className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Isso é para...</Text>
-              <View className="flex-row bg-gray-100 rounded-xl p-1 mb-6 gap-1">
-                <TouchableOpacity
-                  onPress={() => setOrigem('PJ')}
-                  className={`flex-1 py-2.5 rounded-lg items-center ${origem === 'PJ' ? 'bg-white shadow-sm' : ''}`}
-                >
-                  <Text className={`text-sm font-bold ${origem === 'PJ' ? 'text-blue-600' : 'text-gray-400'}`}>
-                    🏢 Meu negócio
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => setOrigem('PF')}
-                  className={`flex-1 py-2.5 rounded-lg items-center ${origem === 'PF' ? 'bg-white shadow-sm' : ''}`}
-                >
-                  <Text className={`text-sm font-bold ${origem === 'PF' ? 'text-amber-600' : 'text-gray-400'}`}>
-                    👤 Uso pessoal
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* BOTÕES */}
-              <TouchableOpacity
-                onPress={handleSalvar}
-                disabled={salvando}
-                className="bg-gray-900 rounded-2xl py-4 items-center mb-2"
-                style={{ opacity: salvando ? 0.6 : 1 }}
-              >
-                <Text className="text-white font-black text-base">
-                  {salvando ? 'Salvando...' : 'Salvar lançamento'}
-                </Text>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <Text style={styles.label}>Tipo</Text>
+            <View style={styles.toggleRow}>
+              <TouchableOpacity onPress={() => { setTipo('RECEITA'); setCategoriaId(null); }} style={[styles.toggleBtn, tipo === 'RECEITA' && styles.toggleBtnActive]}>
+                <Text style={[styles.toggleText, tipo === 'RECEITA' && styles.toggleTextActive]}>↑ Entrada</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={onClose} className="items-center py-2">
-                <Text className="text-gray-400 text-sm font-semibold">Cancelar</Text>
+              <TouchableOpacity onPress={() => { setTipo('DESPESA'); setCategoriaId(null); }} style={[styles.toggleBtn, tipo === 'DESPESA' && styles.toggleBtnActive]}>
+                <Text style={[styles.toggleText, tipo === 'DESPESA' && styles.toggleTextActive]}>↓ Saída</Text>
               </TouchableOpacity>
+            </View>
 
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </View>
-    </Modal>
+            <Text style={styles.label}>Valor</Text>
+            <TextInput
+              style={styles.inputValor}
+              placeholder="R$ 0,00"
+              placeholderTextColor="#b8b3ac"
+              keyboardType="decimal-pad"
+              value={valor}
+              onChangeText={setValor}
+            />
+
+            <Text style={styles.label}>Descrição</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Ex: Serviço prestado"
+              placeholderTextColor="#b8b3ac"
+              value={descricao}
+              onChangeText={setDescricao}
+            />
+
+            <Text style={styles.label}>Categoria</Text>
+            <View style={styles.chipRow}>
+              {categoriasFiltradas.length === 0 ? (
+                <Text style={{ fontSize: 12, color: '#9ca3af' }}>Nenhuma categoria disponível para esse tipo.</Text>
+              ) : (
+                categoriasFiltradas.map(cat => (
+                  <TouchableOpacity
+                    key={cat.id}
+                    onPress={() => setCategoriaId(cat.id)}
+                    style={[styles.chip, categoriaId === cat.id && styles.chipActive]}
+                  >
+                    <Text style={[styles.chipText, categoriaId === cat.id && styles.chipTextActive]}>{cat.nome}</Text>
+                  </TouchableOpacity>
+                ))
+              )}
+            </View>
+
+            <Text style={styles.label}>Isso é para...</Text>
+            <View style={styles.toggleRow}>
+              <TouchableOpacity onPress={() => setOrigem('PJ')} style={[styles.toggleBtn, origem === 'PJ' && styles.toggleBtnActive]}>
+                <Text style={[styles.toggleText, origem === 'PJ' && { color: '#2563eb' }]}>🏢 Meu negócio</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setOrigem('PF')} style={[styles.toggleBtn, origem === 'PF' && styles.toggleBtnActive]}>
+                <Text style={[styles.toggleText, origem === 'PF' && { color: '#d97706' }]}>👤 Uso pessoal</Text>
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity onPress={handleSalvar} disabled={salvando} style={[styles.saveBtn, { opacity: salvando ? 0.6 : 1 }]}>
+              <Text style={styles.saveBtnText}>{salvando ? 'Salvando...' : 'Salvar lançamento'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={onClose} style={{ alignItems: 'center', paddingVertical: 8 }}>
+              <Text style={{ color: '#9ca3af', fontSize: 14, fontWeight: '600' }}>Cancelar</Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 32, maxHeight: '85%', width: '100%' },
+  handle: { width: 36, height: 4, backgroundColor: '#e5e7eb', borderRadius: 2, alignSelf: 'center', marginBottom: 20 },
+  title: { fontSize: 18, fontWeight: '900', color: '#111827', marginBottom: 20 },
+  label: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, color: '#9ca3af', marginBottom: 8 },
+  input: { backgroundColor: '#f3f4f6', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 14, fontWeight: '600', color: '#111827', marginBottom: 16 },
+  inputValor: { backgroundColor: '#f3f4f6', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 20, fontWeight: '900', color: '#111827', marginBottom: 16 },
+  toggleRow: { flexDirection: 'row', backgroundColor: '#f3f4f6', borderRadius: 12, padding: 4, marginBottom: 16, gap: 4 },
+  toggleBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
+  toggleBtnActive: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 2 },
+  toggleText: { fontSize: 14, fontWeight: '700', color: '#9ca3af' },
+  toggleTextActive: { color: '#111827' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+  chip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: '#e5e7eb', backgroundColor: '#fff' },
+  chipActive: { backgroundColor: '#111827', borderColor: '#111827' },
+  chipText: { fontSize: 12, fontWeight: '700', color: '#6b7280' },
+  chipTextActive: { color: '#fff' },
+  saveBtn: { backgroundColor: '#111827', borderRadius: 16, paddingVertical: 16, alignItems: 'center', marginBottom: 8 },
+  saveBtnText: { color: '#fff', fontWeight: '900', fontSize: 16 },
+});

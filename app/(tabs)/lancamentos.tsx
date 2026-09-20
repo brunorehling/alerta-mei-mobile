@@ -46,26 +46,13 @@ export default function Lancamentos() {
 
   const formatarData = (dataISO: string) => new Date(dataISO).toLocaleDateString('pt-BR')
 
-  return (
-    <View className="flex-1 bg-gray-100">
-
-      <View className="bg-[#1a1814] px-5 pb-5 pt-14">
-        <Text className="text-white text-2xl font-black mb-4">Lançamentos</Text>
-        <View className="bg-white/20 rounded-xl px-4 py-2.5">
-          <TextInput
-            className="text-white text-base font-medium"
-            placeholder="Buscar lançamentos..."
-            placeholderTextColor="rgba(255,255,255,0.5)"
-            value={busca}
-            onChangeText={setBusca}
-          />
-        </View>
-      </View>
-
+  // Criamos uma função isolada para renderizar o topo sem quebrar o layout
+  const renderHeader = () => (
+    <View className="mb-2">
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        className="py-3 px-4"
+        className="py-3"
         contentContainerStyle={{ gap: 8 }}
       >
         {chips.map(chip => {
@@ -79,7 +66,7 @@ export default function Lancamentos() {
                 if (chip.group === 'tipo') setFiltroTipo(chip.value as any)
                 else setFiltroOrigem(chip.value as any)
               }}
-              className={`w-25 h-14 px-4 py-1.5 rounded-full border items-center justify-center ${
+              className={`px-4 py-2.5 rounded-full border items-center justify-center ${
                 ativo ? 'bg-gray-900 border-gray-900' : 'bg-white border-gray-200'
               }`}
             >
@@ -91,13 +78,34 @@ export default function Lancamentos() {
         })}
       </ScrollView>
 
-      <Text className="text-xs text-gray-400 font-semibold px-4 mb-2">
+      <Text className="text-xs text-gray-400 font-semibold mt-1">
         {loading ? 'Carregando...' : `${filtrados.length} lançamento${filtrados.length !== 1 ? 's' : ''}`}
       </Text>
+    </View>
+  )
 
+  return (
+    <View className="flex-1 bg-gray-100">
+
+      {/* Cabeçalho Fixo */}
+      <View className="bg-[#1a1814] px-5 pb-5 pt-14">
+        <Text className="text-white text-2xl font-black mb-4">Lançamentos</Text>
+        <View className="bg-white/20 rounded-xl px-4 py-2.5">
+          <TextInput
+            className="text-white text-base font-medium"
+            placeholder="Buscar lançamentos..."
+            placeholderTextColor="rgba(255,255,255,0.5)"
+            value={busca}
+            onChangeText={setBusca}
+          />
+        </View>
+      </View>
+
+      {/* Lista Principal */}
       <FlatList
         data={filtrados}
         keyExtractor={item => String(item.id)}
+        ListHeaderComponent={renderHeader} // Moveu os filtros de forma limpa para dentro da FlatList
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 100, gap: 8 }}
         ListEmptyComponent={
           !loading ? (
@@ -141,7 +149,7 @@ export default function Lancamentos() {
 
       <TouchableOpacity
         onPress={() => setModalAberto(true)}
-        className="absolute bottom-6 right-6 w-14 h-14 bg-[#1a1814] rounded-2xl items-center justify-center shadow-lg"
+        className="absolute bottom-6 right-6 w-14 h-14 bg-[#1a1814] rounded-2xl items-center justify-center shadow-lg z-40"
         style={{ elevation: 6 }}
       >
         <Text className="text-white text-2xl font-black">+</Text>

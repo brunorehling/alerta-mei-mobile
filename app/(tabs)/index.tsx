@@ -13,13 +13,13 @@ export default function Dashboard() {
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null)
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    console.log('empresa no lancamentos:', empresa)
-    if (!empresa) return
-    getDashboard()
-      .then(setDashboard)
-      .finally(() => setLoading(false))
-  }, [empresa])
+   useEffect( () => {
+      if (!empresa) return
+      setLoading(true)
+      getDashboard()
+        .then(setDashboard)
+        .finally(() => setLoading(false))
+    }, [empresa])
 
   const totalReceitas = dashboard?.totalReceitas ?? 0
   const totalDespesas = dashboard?.totalDespesas ?? 0

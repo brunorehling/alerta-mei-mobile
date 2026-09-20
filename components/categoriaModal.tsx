@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { createCategoria } from '../services/categorias';
 
 interface CategoriaModalProps {
@@ -25,7 +25,6 @@ export default function CategoriaModal({ visible, onClose, onSucesso }: Categori
       Alert.alert('Atenção', 'Digite o nome da categoria.');
       return;
     }
-
     try {
       setSalvando(true);
       await createCategoria({ nome: nome.trim(), tipo, origem });
@@ -41,89 +40,70 @@ export default function CategoriaModal({ visible, onClose, onSucesso }: Categori
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View className="flex-1 bg-black/50 justify-end">
+      <View style={styles.overlay}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View className="bg-white rounded-t-3xl px-6 pt-2 pb-8 max-h-[85%]">
-            <View className="w-9 h-1 bg-gray-200 rounded-full self-center mb-5" />
-            <Text className="text-lg font-black text-gray-900 mb-5">Nova categoria</Text>
+          <View style={styles.sheet}>
+            <View style={styles.handle} />
+            <Text style={styles.title}>Nova categoria</Text>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-
-              {/* NOME */}
-              <Text className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Nome</Text>
+              <Text style={styles.label}>Nome</Text>
               <TextInput
-                className="bg-gray-100 rounded-xl px-4 py-3.5 text-sm font-semibold text-gray-900 mb-4"
+                style={styles.input}
                 placeholder="Ex: Combustível"
                 placeholderTextColor="#b8b3ac"
                 value={nome}
                 onChangeText={setNome}
               />
 
-              {/* TIPO */}
-              <Text className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Tipo</Text>
-              <View className="flex-row bg-gray-100 rounded-xl p-1 mb-4 gap-1">
+              <Text style={styles.label}>Tipo</Text>
+              <View style={styles.toggleRow}>
                 <TouchableOpacity
                   onPress={() => setTipo('RECEITA')}
-                  className={`flex-1 py-2.5 rounded-lg items-center ${tipo === 'RECEITA' ? 'bg-white shadow-sm' : ''}`}
+                  style={[styles.toggleBtn, tipo === 'RECEITA' && styles.toggleBtnActive]}
                 >
-                  <Text className={`text-sm font-bold ${tipo === 'RECEITA' ? 'text-gray-900' : 'text-gray-400'}`}>
-                    ↑ Receita
-                  </Text>
+                  <Text style={[styles.toggleText, tipo === 'RECEITA' && styles.toggleTextActive]}>↑ Receita</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setTipo('DESPESA')}
-                  className={`flex-1 py-2.5 rounded-lg items-center ${tipo === 'DESPESA' ? 'bg-white shadow-sm' : ''}`}
+                  style={[styles.toggleBtn, tipo === 'DESPESA' && styles.toggleBtnActive]}
                 >
-                  <Text className={`text-sm font-bold ${tipo === 'DESPESA' ? 'text-gray-900' : 'text-gray-400'}`}>
-                    ↓ Despesa
-                  </Text>
+                  <Text style={[styles.toggleText, tipo === 'DESPESA' && styles.toggleTextActive]}>↓ Despesa</Text>
                 </TouchableOpacity>
               </View>
 
-              {/* ORIGEM */}
-              <Text className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Se aplica a</Text>
-              <View className="flex-row bg-gray-100 rounded-xl p-1 mb-6 gap-1">
+              <Text style={styles.label}>Se aplica a</Text>
+              <View style={styles.toggleRow}>
                 <TouchableOpacity
                   onPress={() => setOrigem('PJ')}
-                  className={`flex-1 py-2.5 rounded-lg items-center ${origem === 'PJ' ? 'bg-white shadow-sm' : ''}`}
+                  style={[styles.toggleBtn, origem === 'PJ' && styles.toggleBtnActive]}
                 >
-                  <Text className={`text-sm font-bold ${origem === 'PJ' ? 'text-blue-600' : 'text-gray-400'}`}>
-                    🏢 PJ
-                  </Text>
+                  <Text style={[styles.toggleText, origem === 'PJ' && { color: '#2563eb' }]}>🏢 PJ</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setOrigem('PF')}
-                  className={`flex-1 py-2.5 rounded-lg items-center ${origem === 'PF' ? 'bg-white shadow-sm' : ''}`}
+                  style={[styles.toggleBtn, origem === 'PF' && styles.toggleBtnActive]}
                 >
-                  <Text className={`text-sm font-bold ${origem === 'PF' ? 'text-amber-600' : 'text-gray-400'}`}>
-                    👤 PF
-                  </Text>
+                  <Text style={[styles.toggleText, origem === 'PF' && { color: '#d97706' }]}>👤 PF</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setOrigem('AMBOS')}
-                  className={`flex-1 py-2.5 rounded-lg items-center ${origem === 'AMBOS' ? 'bg-white shadow-sm' : ''}`}
+                  style={[styles.toggleBtn, origem === 'AMBOS' && styles.toggleBtnActive]}
                 >
-                  <Text className={`text-sm font-bold ${origem === 'AMBOS' ? 'text-purple-600' : 'text-gray-400'}`}>
-                    ⚡ Ambos
-                  </Text>
+                  <Text style={[styles.toggleText, origem === 'AMBOS' && { color: '#9333ea' }]}>⚡ Ambos</Text>
                 </TouchableOpacity>
               </View>
 
-              {/* BOTÕES */}
               <TouchableOpacity
                 onPress={handleSalvar}
                 disabled={salvando}
-                className="bg-gray-900 rounded-2xl py-4 items-center mb-2"
-                style={{ opacity: salvando ? 0.6 : 1 }}
+                style={[styles.saveBtn, { opacity: salvando ? 0.6 : 1 }]}
               >
-                <Text className="text-white font-black text-base">
-                  {salvando ? 'Salvando...' : 'Salvar categoria'}
-                </Text>
+                <Text style={styles.saveBtnText}>{salvando ? 'Salvando...' : 'Salvar categoria'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={onClose} className="items-center py-2">
-                <Text className="text-gray-400 text-sm font-semibold">Cancelar</Text>
+              <TouchableOpacity onPress={onClose} style={{ alignItems: 'center', paddingVertical: 8 }}>
+                <Text style={{ color: '#9ca3af', fontSize: 14, fontWeight: '600' }}>Cancelar</Text>
               </TouchableOpacity>
-
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
@@ -131,3 +111,19 @@ export default function CategoriaModal({ visible, onClose, onSucesso }: Categori
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 32, maxHeight: '85%' },
+  handle: { width: 36, height: 4, backgroundColor: '#e5e7eb', borderRadius: 2, alignSelf: 'center', marginBottom: 20 },
+  title: { fontSize: 18, fontWeight: '900', color: '#111827', marginBottom: 20 },
+  label: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, color: '#9ca3af', marginBottom: 8 },
+  input: { backgroundColor: '#f3f4f6', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 14, fontWeight: '600', color: '#111827', marginBottom: 16 },
+  toggleRow: { flexDirection: 'row', backgroundColor: '#f3f4f6', borderRadius: 12, padding: 4, marginBottom: 16, gap: 4 },
+  toggleBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
+  toggleBtnActive: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 2 },
+  toggleText: { fontSize: 14, fontWeight: '700', color: '#9ca3af' },
+  toggleTextActive: { color: '#111827' },
+  saveBtn: { backgroundColor: '#111827', borderRadius: 16, paddingVertical: 16, alignItems: 'center', marginBottom: 8 },
+  saveBtnText: { color: '#fff', fontWeight: '900', fontSize: 16 },
+});
