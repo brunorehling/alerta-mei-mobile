@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
-import { FlatList, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, FlatList, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import LancamentoModal from '../../components/lancamentoModal';
+import PendenteItem from '../../components/pendenteItem';
 import { useEmpresa } from '../../contexts/empresaContext';
+import { usePendentes } from '../../hooks/use-pendentes';
 import { getLancamentos, type LancamentoResponse } from '../../services/lancamentos';
+import { sincronizarPendentes } from '../../services/sincronizacao';
 
 const fmt = (val: number) =>
   val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -15,6 +18,8 @@ export default function Lancamentos() {
   const [filtroTipo, setFiltroTipo] = useState<'todos' | 'RECEITA' | 'DESPESA'>('todos')
   const [filtroOrigem, setFiltroOrigem] = useState<'todos' | 'PJ' | 'PF'>('todos')
   const [modalAberto, setModalAberto] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const pendentes = usePendentes().filter(p => p.empresaId === null || p.empresaId === empresa?.id)
 
   const carregarLancamentos = () => {
     console.log('empresa no lancamentos:', empresa)
@@ -22,12 +27,31 @@ export default function Lancamentos() {
     setLoading(true)
     getLancamentos(empresa.id)
       .then(res => setLancamentos(res.data))
+      .catch(() => {})
       .finally(() => setLoading(false))
   }
 
   useEffect(() => {
     carregarLancamentos()
   }, [empresa])
+
+  // Quando pendentes são sincronizados, recarrega a lista do servidor
+  const qtdPendentesAnterior = useRef(pendentes.length)
+  useEffect(() => {
+    if (pendentes.length < qtdPendentesAnterior.current) carregarLancamentos()
+    qtdPendentesAnterior.current = pendentes.length
+  }, [pendentes.length])
+
+  const enviarPendentes = async () => {
+    if (!empresa) return
+    setEnviando(true)
+    try {
+      const { enviados } = await sincronizarPendentes(empresa.id)
+      if (enviados === 0) Alert.alert('Não enviado', 'Verifique sua conexão e tente novamente.')
+    } finally {
+      setEnviando(false)
+    }
+  }
 
   const filtrados = lancamentos.filter(l => {
     const buscaOk = l.descricao.toLowerCase().includes(busca.toLowerCase())
@@ -77,6 +101,22 @@ export default function Lancamentos() {
           )
         })}
       </ScrollView>
+
+      {pendentes.length > 0 && (
+        <View className="gap-2 mb-3">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-xs text-amber-600 font-bold">
+              {pendentes.length} aguardando envio
+            </Text>
+            <TouchableOpacity onPress={enviarPendentes} disabled={enviando}>
+              <Text className="text-xs font-bold text-gray-900">
+                {enviando ? 'Enviando...' : 'Enviar agora'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          {pendentes.map(p => <PendenteItem key={p.id} item={p} />)}
+        </View>
+      )}
 
       <Text className="text-xs text-gray-400 font-semibold mt-1">
         {loading ? 'Carregando...' : `${filtrados.length} lançamento${filtrados.length !== 1 ? 's' : ''}`}

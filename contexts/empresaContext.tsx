@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { getEmpresas, type EmpresaResponse } from '../services/empresa'
 import { getCategorias, type CategoriaResponse } from '../services/lancamentos'
+import { salvarCategoriasOffline, salvarEmpresaOffline } from '../services/offlineCache'
 import { useAuth } from './AuthContext'
 
 interface EmpresaContextType {
@@ -28,6 +29,7 @@ export function EmpresaProvider({ children }: { children: React.ReactNode }) {
     try {
       const cats = await getCategorias()
       setCategorias(cats)
+      salvarCategoriasOffline(cats).catch(() => {})
     } catch {
     }
   }
@@ -41,8 +43,10 @@ export function EmpresaProvider({ children }: { children: React.ReactNode }) {
           router.replace('/cadastro-empresa')
         } else {
           setEmpresa(empresas[0])
+          salvarEmpresaOffline(empresas[0]).catch(() => {})
         }
         setCategorias(cats)
+        salvarCategoriasOffline(cats).catch(() => {})
       })
       .catch(() => setEmpresa(null))
       .finally(() => setLoading(false))

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { api } from './api'
+import { limparDadosOffline } from './offlineCache'
 
 interface LoginPayload {
   email: string
@@ -37,6 +38,7 @@ export async function register(payload: RegisterPayload): Promise<AuthResponse> 
 
 export async function logout() {
   await AsyncStorage.removeItem('token')
+  await limparDadosOffline()
 }
 
 export async function getToken() {

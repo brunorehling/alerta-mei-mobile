@@ -1,87 +1,70 @@
 import { useEffect, useState } from 'react'
-import { Alert, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native'
-import { initDb, listarPendentes, salvarLancamentoLocal } from '../services/LocalDB'
+import { Alert, FlatList, KeyboardAvoidingView, Platform, Text, View } from 'react-native'
+import LancamentoForm, { type DadosLancamento } from '../components/lancamentoForm'
+import PendenteItem from '../components/pendenteItem'
+import { usePendentes } from '../hooks/use-pendentes'
+import { salvarLancamentoLocal } from '../services/LocalDB'
+import { carregarDadosOffline, type DadosOffline } from '../services/offlineCache'
 
 export default function LancamentosOffline() {
-  const [tipo, setTipo] = useState<'entrada' | 'saida'>('entrada')
-  const [valor, setValor] = useState('')
-  const [descricao, setDescricao] = useState('')
-  const [pendentes, setPendentes] = useState<any[]>([])
+  const pendentes = usePendentes()
+  const [dados, setDados] = useState<DadosOffline | null>(null)
+  const [carregando, setCarregando] = useState(true)
 
   useEffect(() => {
-    initDb()
-    carregarPendentes()
+    carregarDadosOffline()
+      .then(setDados)
+      .catch(() => setDados(null))
+      .finally(() => setCarregando(false))
   }, [])
 
-  function carregarPendentes() {
-    setPendentes(listarPendentes())
+  const salvar = async ({ categoria, ...lancamento }: DadosLancamento) => {
+    if (!dados) throw new Error('Sem dados offline')
+    salvarLancamentoLocal({
+      ...lancamento,
+      data: new Date().toISOString(),
+      categoriaId: categoria.id,
+      categoriaNome: categoria.nome,
+      empresaId: dados.empresa.id,
+    })
+    Alert.alert('Salvo no aparelho', 'Será enviado automaticamente quando a internet voltar.')
   }
 
-  function salvar() {
-    const valorNum = parseFloat(valor.replace(',', '.'))
-    if (!valorNum || valorNum <= 0) {
-      Alert.alert('Valor inválido', 'Digite um valor válido.')
-      return
-    }
-    salvarLancamentoLocal(tipo, valorNum, descricao, new Date().toISOString())
-    setValor('')
-    setDescricao('')
-    carregarPendentes()
-  }
-
-  return (
-    <View style={{ flex: 1, padding: 20, paddingTop: 60 }}>
-      <Text style={{ fontSize: 20, fontWeight: '700', marginBottom: 4 }}>Sem conexão</Text>
-      <Text style={{ color: '#888', marginBottom: 20 }}>
-        Seus lançamentos serão salvos aqui e enviados quando você fizer login com internet.
+  const cabecalho = (
+    <View style={{ paddingTop: 60, marginBottom: 8 }}>
+      <Text style={{ fontSize: 22, fontWeight: '900', color: '#111827', marginBottom: 4 }}>Sem conexão</Text>
+      <Text style={{ color: '#6b7280', marginBottom: 20 }}>
+        Seus lançamentos ficam salvos no aparelho e são enviados automaticamente quando a internet voltar.
       </Text>
 
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-        <TouchableOpacity
-          onPress={() => setTipo('entrada')}
-          style={{ flex: 1, padding: 12, borderRadius: 8, backgroundColor: tipo === 'entrada' ? '#4a9d6f' : '#eee' }}
-        >
-          <Text style={{ textAlign: 'center', color: tipo === 'entrada' ? '#fff' : '#333' }}>Entrada</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => setTipo('saida')}
-          style={{ flex: 1, padding: 12, borderRadius: 8, backgroundColor: tipo === 'saida' ? '#c0524a' : '#eee' }}
-        >
-          <Text style={{ textAlign: 'center', color: tipo === 'saida' ? '#fff' : '#333' }}>Saída</Text>
-        </TouchableOpacity>
-      </View>
+      {carregando ? null : dados ? (
+        <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 20, marginBottom: 24 }}>
+          <LancamentoForm categorias={dados.categorias} onSalvar={salvar} />
+        </View>
+      ) : (
+        <View style={{ backgroundColor: '#fef3c7', borderRadius: 16, padding: 16, marginBottom: 24 }}>
+          <Text style={{ color: '#92400e', fontWeight: '600' }}>
+            Para lançar sem internet, entre no app com conexão pelo menos uma vez para carregar sua empresa e categorias.
+          </Text>
+        </View>
+      )}
 
-      <TextInput
-        placeholder="Valor (ex: 150,00)"
-        keyboardType="numeric"
-        value={valor}
-        onChangeText={setValor}
-        style={{ borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, marginBottom: 10 }}
-      />
-      <TextInput
-        placeholder="Descrição (opcional)"
-        value={descricao}
-        onChangeText={setDescricao}
-        style={{ borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, marginBottom: 14 }}
-      />
+      <Text style={{ fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, color: '#9ca3af' }}>
+        Pendentes de envio ({pendentes.length})
+      </Text>
+    </View>
+  )
 
-      <TouchableOpacity onPress={salvar} style={{ backgroundColor: '#333', padding: 14, borderRadius: 8, marginBottom: 24 }}>
-        <Text style={{ color: '#fff', textAlign: 'center', fontWeight: '600' }}>Salvar lançamento</Text>
-      </TouchableOpacity>
-
-      <Text style={{ fontWeight: '600', marginBottom: 8 }}>Pendentes de envio ({pendentes.length})</Text>
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#f3f4f6' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <FlatList
         data={pendentes}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderColor: '#eee' }}>
-            <Text>{item.descricao || '(sem descrição)'}</Text>
-            <Text style={{ color: item.tipo === 'entrada' ? '#4a9d6f' : '#c0524a' }}>
-              {item.tipo === 'entrada' ? '+' : '-'} R$ {item.valor.toFixed(2)}
-            </Text>
-          </View>
-        )}
+        keyExtractor={item => String(item.id)}
+        ListHeaderComponent={cabecalho}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 8 }}
+        renderItem={({ item }) => <PendenteItem item={item} />}
       />
-    </View>
+    </KeyboardAvoidingView>
   )
 }
