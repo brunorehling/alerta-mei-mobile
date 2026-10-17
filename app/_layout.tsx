@@ -20,32 +20,26 @@ function NavigationContent() {
   const colorScheme = useColorScheme();
   const { user, loading, refetchUser } = useAuth();
   const { empresa } = useEmpresa();
-  const segments = useSegments(); // Substitui o useRootNavigationState de forma mais estável
+  const segments = useSegments();
   const [temInternet, setTemInternet] = useState<boolean | null>(null);
-  // Evita loop de refetch: só tenta reautenticar uma vez a cada vez que a conexão volta
   const tentouReautenticar = useRef(false);
 
-  // 1. Acompanha a conexão (o listener já é chamado com o estado atual ao assinar)
   useEffect(() => {
     return NetInfo.addEventListener(state => {
       setTemInternet(state.isConnected === true && state.isInternetReachable !== false);
     });
   }, []);
 
-  // 2. Controla o fluxo de autenticação e redirecionamento de telas
   useEffect(() => {
     if (loading || temInternet === null) return;
 
     const tela = segments[0];
-
-    // Sem internet e sem sessão carregada: só dá pra lançar offline
     if (!temInternet) {
       tentouReautenticar.current = false;
       if (!user && tela !== 'lancamentos-offline') router.replace('/lancamentos-offline');
       return;
     }
 
-    // Internet voltou na tela offline: recarrega a sessão antes de decidir o destino
     if (tela === 'lancamentos-offline') {
       if (user) router.replace('/');
       else if (!tentouReautenticar.current) {
@@ -55,13 +49,11 @@ function NavigationContent() {
       return;
     }
 
-    // Se não estiver logado e não estiver nas telas de Auth, manda para o Login
     if (!user && tela !== 'login' && tela !== 'cadastro') {
       router.replace('/login');
     }
   }, [loading, user, segments, temInternet, refetchUser]);
 
-  // 3. Envia os lançamentos salvos offline quando houver conexão e sessão
   useEffect(() => {
     if (!temInternet || !user || !empresa) return;
 
@@ -74,7 +66,6 @@ function NavigationContent() {
     return () => sub.remove();
   }, [temInternet, user, empresa]);
 
-  // Enquanto carrega o estado inicial da sessão ou internet, mantém a tela em branco/splash
   if (loading || temInternet === null) return null;
 
   return (
@@ -92,7 +83,6 @@ function NavigationContent() {
   );
 }
 
-// O RootLayout apenas envelopa a aplicação com os Contexts Globais necessários
 export default function RootLayout() {
   return (
     <AuthProvider>

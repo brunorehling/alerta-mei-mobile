@@ -1,4 +1,5 @@
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FontSize, Palette, Radius, Spacing } from '../constants/theme';
 import { removerPendente, type LancamentoPendente } from '../services/LocalDB';
 
 const fmt = (val: number) =>
@@ -22,13 +23,13 @@ export default function PendenteItem({ item }: { item: LancamentoPendente }) {
             {item.categoriaNome ? ` · ${item.categoriaNome}` : ''} · {item.origem}
           </Text>
         </View>
-        <Text style={[styles.valor, { color: item.tipo === 'RECEITA' ? '#16a34a' : '#ef4444' }]}>
-          {item.tipo === 'RECEITA' ? '+' : '−'}R$ {fmt(item.valor)}
+        <Text style={[styles.valor, { color: item.tipo === 'RECEITA' ? Palette.green : Palette.red }]}>
+          {item.tipo === 'RECEITA' ? '+' : '−'} {fmt(item.valor)}
         </Text>
       </View>
       <View style={styles.row}>
         <Text style={item.ultimoErro ? styles.erro : styles.badge}>
-          {item.ultimoErro ? `⚠ ${item.ultimoErro}` : '⏳ Aguardando envio'}
+          {item.ultimoErro ? `⚠ ${item.ultimoErro}` : 'Aguardando envio'}
         </Text>
         <TouchableOpacity onPress={confirmarExclusao} hitSlop={8}>
           <Text style={styles.excluir}>Excluir</Text>
@@ -39,12 +40,12 @@ export default function PendenteItem({ item }: { item: LancamentoPendente }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, gap: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: '#d1d5db' },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  descricao: { fontSize: 14, fontWeight: '700', color: '#111827' },
-  meta: { fontSize: 12, color: '#9ca3af', marginTop: 2 },
-  valor: { fontSize: 16, fontWeight: '900' },
-  badge: { flex: 1, fontSize: 12, fontWeight: '700', color: '#d97706' },
-  erro: { flex: 1, fontSize: 12, fontWeight: '700', color: '#ef4444' },
-  excluir: { fontSize: 12, fontWeight: '700', color: '#9ca3af' },
+  card: { borderRadius: Radius.button, paddingHorizontal: Spacing.row, paddingVertical: Spacing.md, gap: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: Palette.faint },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
+  descricao: { fontSize: FontSize.base, color: Palette.text },
+  meta: { fontSize: FontSize.label, color: Palette.faint, marginTop: 3 },
+  valor: { fontSize: FontSize.base, fontVariant: ['tabular-nums'] },
+  badge: { flex: 1, fontSize: FontSize.label, color: Palette.amber },
+  erro: { flex: 1, fontSize: FontSize.label, color: Palette.red },
+  excluir: { fontSize: FontSize.label, color: Palette.muted },
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { FontSize, LetterSpacing, Palette, Radius, Spacing } from '../constants/theme';
 import type { CategoriaResponse } from '../services/lancamentos';
 
 export interface DadosLancamento {
@@ -72,7 +73,7 @@ export default function LancamentoForm({ categorias, onSalvar, onCancelar }: Lan
       <TextInput
         style={styles.inputValor}
         placeholder="R$ 0,00"
-        placeholderTextColor="#b8b3ac"
+        placeholderTextColor={Palette.faint}
         keyboardType="decimal-pad"
         value={valor}
         onChangeText={setValor}
@@ -82,7 +83,7 @@ export default function LancamentoForm({ categorias, onSalvar, onCancelar }: Lan
       <TextInput
         style={styles.input}
         placeholder="Ex: Serviço prestado"
-        placeholderTextColor="#b8b3ac"
+        placeholderTextColor={Palette.faint}
         value={descricao}
         onChangeText={setDescricao}
       />
@@ -90,7 +91,7 @@ export default function LancamentoForm({ categorias, onSalvar, onCancelar }: Lan
       <Text style={styles.label}>Categoria</Text>
       <View style={styles.chipRow}>
         {categoriasFiltradas.length === 0 ? (
-          <Text style={{ fontSize: 12, color: '#9ca3af' }}>Nenhuma categoria disponível para esse tipo.</Text>
+          <Text style={styles.semCategoria}>Nenhuma categoria disponível para esse tipo.</Text>
         ) : (
           categoriasFiltradas.map(cat => (
             <TouchableOpacity
@@ -107,10 +108,10 @@ export default function LancamentoForm({ categorias, onSalvar, onCancelar }: Lan
       <Text style={styles.label}>Isso é para...</Text>
       <View style={styles.toggleRow}>
         <TouchableOpacity onPress={() => { setOrigem('PJ'); setCategoriaId(null); }} style={[styles.toggleBtn, origem === 'PJ' && styles.toggleBtnActive]}>
-          <Text style={[styles.toggleText, origem === 'PJ' && { color: '#2563eb' }]}>🏢 Meu negócio</Text>
+          <Text style={[styles.toggleText, origem === 'PJ' && styles.toggleTextActive]}>Meu negócio</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => { setOrigem('PF'); setCategoriaId(null); }} style={[styles.toggleBtn, origem === 'PF' && styles.toggleBtnActive]}>
-          <Text style={[styles.toggleText, origem === 'PF' && { color: '#d97706' }]}>👤 Uso pessoal</Text>
+          <Text style={[styles.toggleText, origem === 'PF' && styles.toggleTextActive]}>Uso pessoal</Text>
         </TouchableOpacity>
       </View>
 
@@ -118,8 +119,8 @@ export default function LancamentoForm({ categorias, onSalvar, onCancelar }: Lan
         <Text style={styles.saveBtnText}>{salvando ? 'Salvando...' : 'Salvar lançamento'}</Text>
       </TouchableOpacity>
       {onCancelar && (
-        <TouchableOpacity onPress={onCancelar} style={{ alignItems: 'center', paddingVertical: 8 }}>
-          <Text style={{ color: '#9ca3af', fontSize: 14, fontWeight: '600' }}>Cancelar</Text>
+        <TouchableOpacity onPress={onCancelar} style={styles.cancelBtn}>
+          <Text style={styles.cancelText}>Cancelar</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -127,19 +128,22 @@ export default function LancamentoForm({ categorias, onSalvar, onCancelar }: Lan
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, color: '#9ca3af', marginBottom: 8 },
-  input: { backgroundColor: '#f3f4f6', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 14, fontWeight: '600', color: '#111827', marginBottom: 16 },
-  inputValor: { backgroundColor: '#f3f4f6', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 20, fontWeight: '900', color: '#111827', marginBottom: 16 },
-  toggleRow: { flexDirection: 'row', backgroundColor: '#f3f4f6', borderRadius: 12, padding: 4, marginBottom: 16, gap: 4 },
+  label: { fontSize: FontSize.label, letterSpacing: LetterSpacing.label, color: Palette.muted, marginBottom: Spacing.sm },
+  input: { borderWidth: 1, borderColor: Palette.hairline, borderRadius: Radius.button, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, fontSize: FontSize.base, color: Palette.text, marginBottom: Spacing.lg },
+  inputValor: { borderWidth: 1, borderColor: Palette.hairline, borderRadius: Radius.button, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, fontSize: FontSize.stat, fontVariant: ['tabular-nums'], color: Palette.text, marginBottom: Spacing.lg },
+  toggleRow: { flexDirection: 'row', borderWidth: 1, borderColor: Palette.hairline, borderRadius: Radius.button, padding: 3, marginBottom: Spacing.lg, gap: 3 },
   toggleBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
-  toggleBtnActive: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 2 },
-  toggleText: { fontSize: 14, fontWeight: '700', color: '#9ca3af' },
-  toggleTextActive: { color: '#111827' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  chip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: '#e5e7eb', backgroundColor: '#fff' },
-  chipActive: { backgroundColor: '#111827', borderColor: '#111827' },
-  chipText: { fontSize: 12, fontWeight: '700', color: '#6b7280' },
-  chipTextActive: { color: '#fff' },
-  saveBtn: { backgroundColor: '#111827', borderRadius: 16, paddingVertical: 16, alignItems: 'center', marginBottom: 8 },
-  saveBtnText: { color: '#fff', fontWeight: '900', fontSize: 16 },
+  toggleBtnActive: { backgroundColor: Palette.hairline },
+  toggleText: { fontSize: FontSize.body, color: Palette.muted },
+  toggleTextActive: { color: Palette.text },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.lg },
+  chip: { paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: Radius.chip, borderWidth: 1, borderColor: Palette.hairline },
+  chipActive: { borderColor: Palette.borderStrong },
+  chipText: { fontSize: FontSize.label, color: Palette.muted },
+  chipTextActive: { color: Palette.text },
+  semCategoria: { fontSize: FontSize.label, color: Palette.muted },
+  saveBtn: { borderWidth: 1, borderColor: Palette.greenBorder, borderRadius: Radius.button, padding: Spacing.row, alignItems: 'center', marginBottom: Spacing.sm },
+  saveBtnText: { color: Palette.green, fontSize: FontSize.body },
+  cancelBtn: { alignItems: 'center', paddingVertical: Spacing.sm },
+  cancelText: { color: Palette.muted, fontSize: FontSize.body },
 });

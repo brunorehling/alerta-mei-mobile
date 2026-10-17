@@ -1,35 +1,32 @@
 import { useState } from 'react'
-import { Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import CategoriaModal from '../../components/categoriaModal'
+import { FontSize, FontWeight, Palette, Radius, Spacing } from '../../constants/theme'
 import { useAuth } from '../../contexts/AuthContext'
 import { useEmpresa } from '../../contexts/empresaContext'
 
 function ConfigRow({
-  icon, iconBg, label, value, danger = false, onPress,
+  label, value, danger = false, ultimo = false, onPress,
 }: {
-  icon: string
-  iconBg: string
   label: string
   value?: string
   danger?: boolean
+  ultimo?: boolean
   onPress?: () => void
 }) {
   return (
     <TouchableOpacity
       onPress={onPress}
       disabled={!onPress}
-      className="flex-row items-center justify-between px-4 py-3.5 border-b border-gray-50"
-      style={{ borderBottomWidth: 0 }}
+      style={[styles.row, ultimo && styles.rowUltimo]}
     >
-      <View className="flex-row items-center gap-3">
-        <View className={`w-9 h-9 rounded-xl items-center justify-center ${iconBg}`}>
-          <Text className="text-base">{icon}</Text>
-        </View>
-        <Text className={`text-sm font-bold ${danger ? 'text-red-500' : 'text-gray-900'}`}>
-          {label}
+      <Text style={[styles.rowLabel, danger && { color: Palette.red }]}>{label}</Text>
+      {value && (
+        <Text style={[styles.rowValor, danger && { color: Palette.red }]} numberOfLines={1}>
+          {value}
         </Text>
-      </View>
-      {value && <Text className="text-xs text-gray-400 font-semibold">{value}</Text>}
+      )}
     </TouchableOpacity>
   )
 }
@@ -40,6 +37,7 @@ export default function Configuracoes() {
   const [atividade, setAtividade] = useState(empresa?.atividade ?? '')
   const [editando, setEditando] = useState(false)
   const [modalCategoriaAberta, setModalCategoriaAberta] = useState(false)
+  const insets = useSafeAreaInsets()
 
   const salvarAtividade = () => {
     setEditando(false)
@@ -54,87 +52,65 @@ export default function Configuracoes() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-gray-100">
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.screenTop }]}
+    >
 
-      <View className="bg-[#1a1814] px-6 pt-14 pb-9">
-        <Text className="text-white text-2xl font-black">Configurações</Text>
+      <Text style={styles.titulo}>Ajustes</Text>
+
+      <View style={styles.perfil}>
+        <Text style={styles.perfilNome}>{user?.nome ?? ''}</Text>
+        {user?.email ? <Text style={styles.perfilEmail}>{user.email}</Text> : null}
       </View>
 
-      <Text className="text-xs font-black uppercase tracking-widest text-gray-400 px-5 mt-4 mb-2">
-        Minha conta
-      </Text>
-      <View className="bg-white rounded-3xl mx-4 shadow-sm overflow-hidden">
-        <View className="border-b border-gray-50">
-          <ConfigRow icon="👤" iconBg="bg-blue-50" label={user?.nome ?? ''} />
-        </View>
-        <View className="border-b border-gray-50">
-          <ConfigRow icon="🏢" iconBg="bg-green-50" label="CNPJ" value={empresa?.cnpj} />
-        </View>
-        <View>
-          <ConfigRow
-            icon="⚙️"
-            iconBg="bg-amber-50"
-            label="Ramo de atividade"
-            value={editando ? undefined : `${atividade} →`}
-            onPress={() => setEditando(true)}
-          />
-          {editando && (
-            <View className="px-4 pb-4 gap-2">
-              <TextInput
-                className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-900"
-                value={atividade}
-                onChangeText={setAtividade}
-                placeholder="Descreva a atividade"
-                autoFocus
-              />
-              <TouchableOpacity onPress={salvarAtividade} className="bg-emerald-600 rounded-xl py-2.5 items-center">
-                <Text className="text-white font-black text-xs">Salvar</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
+      <View style={styles.sec}>
+        <Text style={styles.secTitulo}>Empresa</Text>
+        <ConfigRow label="CNPJ" value={empresa?.cnpj} />
+        <ConfigRow
+          label="Ramo de atividade"
+          value={editando ? undefined : `${atividade} ›`}
+          onPress={() => setEditando(true)}
+          ultimo={!editando}
+        />
+        {editando && (
+          <View style={styles.edicao}>
+            <TextInput
+              style={styles.input}
+              value={atividade}
+              onChangeText={setAtividade}
+              placeholder="Descreva a atividade"
+              placeholderTextColor={Palette.faint}
+              autoFocus
+            />
+            <TouchableOpacity onPress={salvarAtividade} style={styles.salvar}>
+              <Text style={styles.salvarTexto}>Salvar</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
 
-      <Text className="text-xs font-black uppercase tracking-widest text-gray-400 px-5 mt-6 mb-2">
-        Financeiro
-      </Text>
-      <View className="bg-white rounded-3xl mx-4 shadow-sm overflow-hidden">
-        <View className="border-b border-gray-50">
-          <ConfigRow icon="📊" iconBg="bg-red-50" label="Limite MEI" value="R$ 81.000" />
-        </View>
-        <View className="border-b border-gray-50">
-          <ConfigRow icon="🏷️" iconBg="bg-blue-50" label="Tipo de tributação" value={empresa?.tipoTributacao} />
-        </View>
-        <View>
-          <ConfigRow
-            icon="📁"
-            iconBg="bg-purple-50"
-            label="Categorias"
-            value={`${categorias.length} categorias →`}
-            onPress={() => setModalCategoriaAberta(true)}
-          />
-        </View>
+      <View style={styles.sec}>
+        <Text style={styles.secTitulo}>Financeiro</Text>
+        <ConfigRow label="Limite MEI" value="R$ 81.000" />
+        <ConfigRow label="Tipo de tributação" value={empresa?.tipoTributacao} />
+        <ConfigRow
+          label="Categorias"
+          value={`${categorias.length} ›`}
+          onPress={() => setModalCategoriaAberta(true)}
+          ultimo
+        />
       </View>
 
-      <Text className="text-xs font-black uppercase tracking-widest text-gray-400 px-5 mt-6 mb-2">
-        App
-      </Text>
-      <View className="bg-white rounded-3xl mx-4 shadow-sm overflow-hidden">
-        <View className="border-b border-gray-50">
-          <ConfigRow
-            icon="🔔"
-            iconBg="bg-gray-100"
-            label="Notificações"
-            value="Ativadas →"
-            onPress={() => Alert.alert('Notificações', 'Em breve: configurar notificações')}
-          />
-        </View>
-        <View>
-          <ConfigRow icon="🚪" iconBg="bg-red-50" label="Sair da conta" danger onPress={confirmarLogout} />
-        </View>
+      <View style={styles.sec}>
+        <Text style={styles.secTitulo}>App</Text>
+        <ConfigRow
+          label="Notificações"
+          value="Ativadas ›"
+          onPress={() => Alert.alert('Notificações', 'Em breve: configurar notificações')}
+        />
+        <ConfigRow label="Sair da conta" value="›" danger onPress={confirmarLogout} ultimo />
       </View>
-
-      <View className="h-10" />
 
       <CategoriaModal
         visible={modalCategoriaAberta}
@@ -148,3 +124,87 @@ export default function Configuracoes() {
     </ScrollView>
   )
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: Palette.bg,
+  },
+  content: {
+    paddingHorizontal: Spacing.screenX,
+    paddingBottom: Spacing.xxl,
+  },
+  titulo: {
+    color: Palette.text,
+    fontSize: FontSize.title,
+    fontWeight: FontWeight.medium,
+    marginBottom: Spacing.xl,
+  },
+  perfil: {
+    marginBottom: Spacing.sm,
+  },
+  perfilNome: {
+    color: Palette.text,
+    fontSize: FontSize.xl,
+    fontWeight: FontWeight.medium,
+  },
+  perfilEmail: {
+    color: Palette.muted,
+    fontSize: FontSize.small,
+    marginTop: Spacing.xxs,
+  },
+  sec: {
+    marginTop: Spacing.xxl,
+  },
+  secTitulo: {
+    color: Palette.muted,
+    fontSize: FontSize.label,
+    fontWeight: FontWeight.regular,
+    marginBottom: Spacing.xs,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: Palette.hairline,
+  },
+  rowUltimo: {
+    borderBottomWidth: 0,
+  },
+  rowLabel: {
+    color: Palette.text,
+    fontSize: FontSize.base,
+  },
+  rowValor: {
+    flexShrink: 1,
+    color: Palette.muted,
+    fontSize: FontSize.body,
+  },
+  edicao: {
+    gap: Spacing.sm,
+    paddingBottom: Spacing.row,
+  },
+  input: {
+    color: Palette.text,
+    fontSize: FontSize.body,
+    borderWidth: 1,
+    borderColor: Palette.hairline,
+    borderRadius: Radius.button,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+  },
+  salvar: {
+    padding: Spacing.md,
+    borderWidth: 1,
+    borderColor: Palette.greenBorder,
+    borderRadius: Radius.button,
+    alignItems: 'center',
+  },
+  salvarTexto: {
+    color: Palette.green,
+    fontSize: FontSize.body,
+  },
+})

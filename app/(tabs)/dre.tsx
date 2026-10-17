@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FontSize, FontWeight, LetterSpacing, Palette, Radius, Spacing } from '../../constants/theme';
 import { useEmpresa } from '../../contexts/empresaContext';
 import { getDRE, type DREResponse } from '../../services/dre';
 
@@ -8,20 +10,17 @@ const fmt = (val: number) =>
 
 const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 
-function DRESkeleton() {
+function DRESkeleton({ paddingTop }: { paddingTop: number }) {
   return (
-    <ScrollView className="flex-1 bg-gray-100">
-      <View className="bg-[#1a1814] px-5 pt-14 pb-10">
-        <View className="h-3 w-24 bg-white/20 rounded-full self-center mb-4" />
-        <View className="h-3 w-28 bg-white/20 rounded-full mb-2" />
-        <View className="h-10 w-40 bg-white/20 rounded-xl" />
-      </View>
-      <View className="bg-white rounded-3xl mx-4 -mt-5 shadow overflow-hidden p-4 gap-3">
-        {[1, 2, 3, 4].map(i => (
-          <View key={i} className="h-4 bg-gray-100 rounded-full" />
-        ))}
-      </View>
-    </ScrollView>
+    <View style={[styles.screen, styles.content, { paddingTop }]}>
+      <View style={[styles.skeleton, { width: 60, height: 22, marginBottom: Spacing.xl }]} />
+      <View style={[styles.skeleton, { height: 16, marginBottom: 26 }]} />
+      <View style={[styles.skeleton, { width: 110, height: 12, marginBottom: Spacing.sm }]} />
+      <View style={[styles.skeleton, { width: 200, height: 34, marginBottom: 28 }]} />
+      {[1, 2, 3, 4].map(i => (
+        <View key={i} style={[styles.skeleton, { height: 14, marginBottom: Spacing.lg }]} />
+      ))}
+    </View>
   )
 }
 
@@ -31,6 +30,7 @@ export default function DRE() {
   const [loading, setLoading] = useState(true)
   const [mesIdx, setMesIdx] = useState(new Date().getMonth())
   const [ano, setAno] = useState(new Date().getFullYear())
+  const insets = useSafeAreaInsets()
 
   useEffect(() => {
     if (!empresa) return
@@ -50,116 +50,205 @@ export default function DRE() {
     else setMesIdx(m => m + 1)
   }
 
-  if (loading) return <DRESkeleton />
+  const paddingTop = insets.top + Spacing.screenTop
+
+  if (loading) return <DRESkeleton paddingTop={paddingTop} />
 
   const resultadoMes = dre?.resultadoMes ?? 0
   const isPositivo = resultadoMes >= 0
   const totalReceitas = dre?.receitas.total ?? 0
   const totalDespesas = dre?.despesas.total ?? 0
   const variacao = dre?.comparacaoMesAnterior.variacaoPercentual ?? 0
+  const margem = totalReceitas > 0 ? Math.round((resultadoMes / totalReceitas) * 100) : null
+  const corResultado = isPositivo ? Palette.green : Palette.red
 
   return (
-    <ScrollView className="flex-1 bg-gray-100">
-      <View className="bg-[#1a1814] px-5 pt-14 pb-10">
-        <View className="flex-row items-center gap-3 mb-4">
-          <TouchableOpacity
-            onPress={mesAnterior}
-            className="bg-white/20 w-8 h-8 rounded-xl items-center justify-center"
-          >
-            <Text className="text-white font-bold">‹</Text>
-          </TouchableOpacity>
-          <Text className="text-white/80 text-sm font-semibold flex-1 text-center">
-            {meses[mesIdx]} {ano}
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop }]}>
+      <Text style={styles.titulo}>DRE</Text>
+
+      <View style={styles.mes}>
+        <TouchableOpacity onPress={mesAnterior} hitSlop={12}>
+          <Text style={styles.mesSeta}>←</Text>
+        </TouchableOpacity>
+        <Text style={styles.mesNome}>{meses[mesIdx]} {ano}</Text>
+        <TouchableOpacity onPress={proximoMes} hitSlop={12}>
+          <Text style={styles.mesSeta}>→</Text>
+        </TouchableOpacity>
+      </View>
+
+      <Text style={styles.label}>Resultado do mês</Text>
+      <Text style={styles.resultado}>R$ {fmt(resultadoMes)}</Text>
+      <Text style={[styles.resultadoDetalhe, { color: corResultado }]}>
+        {isPositivo ? 'Lucro líquido' : 'Prejuízo líquido'}
+        {margem !== null ? ` · margem de ${margem}%` : ''}
+      </Text>
+
+      <Text style={[styles.label, styles.grupo]}>Receitas</Text>
+      {(dre?.receitas.categorias ?? []).length === 0 ? (
+        <Text style={[styles.linha, styles.vazio]}>Nenhuma receita neste mês.</Text>
+      ) : (
+        dre?.receitas.categorias.map(c => (
+          <View key={c.categoriaId} style={styles.linha}>
+            <Text style={styles.linhaTexto}>{c.categoria}</Text>
+            <Text style={styles.linhaValor}>{fmt(c.total)}</Text>
+          </View>
+        ))
+      )}
+      <View style={[styles.linha, styles.total]}>
+        <Text style={[styles.totalTexto, { color: Palette.green }]}>Total</Text>
+        <Text style={[styles.totalTexto, styles.num, { color: Palette.green }]}>{fmt(totalReceitas)}</Text>
+      </View>
+
+      <Text style={[styles.label, styles.grupo, styles.grupoEspaco]}>Despesas</Text>
+      {(dre?.despesas.categorias ?? []).length === 0 ? (
+        <Text style={[styles.linha, styles.vazio]}>Nenhuma despesa neste mês.</Text>
+      ) : (
+        dre?.despesas.categorias.map(c => (
+          <View key={c.categoriaId} style={styles.linha}>
+            <Text style={styles.linhaTexto}>{c.categoria}</Text>
+            <Text style={styles.linhaValor}>{fmt(c.total)}</Text>
+          </View>
+        ))
+      )}
+      <View style={[styles.linha, styles.total]}>
+        <Text style={[styles.totalTexto, { color: Palette.red }]}>Total</Text>
+        <Text style={[styles.totalTexto, styles.num, { color: Palette.red }]}>{fmt(totalDespesas)}</Text>
+      </View>
+
+      {(dre?.percentualDespesas ?? []).length > 0 && (
+        <>
+          <Text style={[styles.label, styles.grupoEspaco, { marginBottom: Spacing.xs }]}>
+            Despesas por categoria
           </Text>
-          <TouchableOpacity
-            onPress={proximoMes}
-            className="bg-white/20 w-8 h-8 rounded-xl items-center justify-center"
-          >
-            <Text className="text-white font-bold">›</Text>
-          </TouchableOpacity>
-        </View>
-        <Text className="text-white/60 text-xs font-semibold uppercase tracking-widest mb-1">
-          Resultado do mês
-        </Text>
-        <Text className="text-white text-4xl font-black tracking-tight">
-          R$ {fmt(resultadoMes)}
-        </Text>
-        <Text className="text-white/50 text-xs mt-1">
-          {isPositivo ? 'Lucro líquido' : 'Prejuízo líquido'}
-        </Text>
-      </View>
-
-      <View className="bg-white rounded-3xl mx-4 -mt-5 shadow overflow-hidden">
-        <View className="px-4 py-2 bg-gray-50 border-b border-gray-100">
-          <Text className="text-xs font-black uppercase tracking-widest text-gray-400">Receitas</Text>
-        </View>
-        {(dre?.receitas.categorias ?? []).length === 0 ? (
-          <View className="px-4 py-4">
-            <Text className="text-xs text-gray-400">Nenhuma receita neste mês.</Text>
-          </View>
-        ) : (
-          dre?.receitas.categorias.map(c => (
-            <View key={c.categoriaId} className="flex-row justify-between items-center px-4 py-3 border-b border-gray-50">
-              <Text className="text-sm text-gray-600 font-semibold">{c.categoria}</Text>
-              <Text className="text-sm font-bold text-green-600">R$ {fmt(c.total)}</Text>
+          {dre?.percentualDespesas.map(p => (
+            <View key={p.categoria}>
+              <View style={styles.track}>
+                <View style={[styles.trackFill, { width: `${Math.min(p.percentual, 100)}%` }]} />
+              </View>
+              <Text style={styles.nota}>{p.categoria} · {Math.round(p.percentual)}%</Text>
             </View>
-          ))
-        )}
-        <View className="flex-row justify-between items-center px-4 py-3 bg-gray-50 border-b border-gray-100">
-          <Text className="text-sm font-black text-gray-900">Total receitas</Text>
-          <Text className="text-sm font-black text-green-600">R$ {fmt(totalReceitas)}</Text>
-        </View>
+          ))}
+        </>
+      )}
 
-        <View className="px-4 py-2 bg-gray-50 border-b border-gray-100">
-          <Text className="text-xs font-black uppercase tracking-widest text-gray-400">Despesas</Text>
-        </View>
-        {(dre?.despesas.categorias ?? []).length === 0 ? (
-          <View className="px-4 py-4">
-            <Text className="text-xs text-gray-400">Nenhuma despesa neste mês.</Text>
-          </View>
-        ) : (
-          dre?.despesas.categorias.map(c => (
-            <View key={c.categoriaId} className="flex-row justify-between items-center px-4 py-3 border-b border-gray-50">
-              <Text className="text-sm text-gray-600 font-semibold">{c.categoria}</Text>
-              <Text className="text-sm font-bold text-red-500">−R$ {fmt(c.total)}</Text>
-            </View>
-          ))
-        )}
-        <View className="flex-row justify-between items-center px-4 py-3 bg-gray-50 border-b border-gray-100">
-          <Text className="text-sm font-black text-gray-900">Total despesas</Text>
-          <Text className="text-sm font-black text-red-500">−R$ {fmt(totalDespesas)}</Text>
-        </View>
-
-        <View className={`flex-row justify-between items-center px-4 py-4 ${isPositivo ? 'bg-green-50' : 'bg-red-50'}`}>
-          <Text className="text-base font-black text-gray-900">Resultado</Text>
-          <Text className={`text-lg font-black ${isPositivo ? 'text-green-600' : 'text-red-500'}`}>
-            {isPositivo ? '' : '−'}R$ {fmt(Math.abs(resultadoMes))}
-          </Text>
-        </View>
+      <Text style={[styles.label, styles.grupo, styles.grupoEspaco]}>Vs. mês anterior</Text>
+      <View style={styles.linha}>
+        <Text style={styles.linhaTexto}>{meses[mesIdx === 0 ? 11 : mesIdx - 1]}</Text>
+        <Text style={styles.linhaValor}>R$ {fmt(dre?.comparacaoMesAnterior.mesAnterior ?? 0)}</Text>
       </View>
-
-      <View className="mx-4 mt-4 mb-8">
-        <Text className="text-sm font-black text-gray-900 mb-3">Vs. mês anterior</Text>
-        <View className="flex-row gap-3">
-          <View className="flex-1 bg-white rounded-2xl p-4 shadow-sm">
-            <Text className="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1">
-              {meses[mesIdx === 0 ? 11 : mesIdx - 1]}
-            </Text>
-            <Text className="text-lg font-black text-blue-600">
-              R$ {fmt(dre?.comparacaoMesAnterior.mesAnterior ?? 0)}
-            </Text>
-          </View>
-          <View className="flex-1 bg-white rounded-2xl p-4 shadow-sm">
-            <Text className="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1">
-              Variação
-            </Text>
-            <Text className={`text-lg font-black ${variacao >= 0 ? 'text-green-600' : 'text-red-500'}`}>
-              {variacao >= 0 ? '▲' : '▼'} {Math.abs(variacao).toFixed(0)}%
-            </Text>
-          </View>
-        </View>
+      <View style={[styles.linha, { borderBottomWidth: 0 }]}>
+        <Text style={styles.linhaTexto}>Variação</Text>
+        <Text style={[styles.linhaValor, { color: variacao >= 0 ? Palette.green : Palette.red }]}>
+          {variacao >= 0 ? '↑' : '↓'} {Math.abs(variacao).toFixed(0)}%
+        </Text>
       </View>
-
     </ScrollView>
   )
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: Palette.bg,
+  },
+  content: {
+    paddingHorizontal: Spacing.screenX,
+    paddingBottom: Spacing.xxl,
+  },
+  skeleton: {
+    backgroundColor: Palette.hairline,
+    borderRadius: Radius.bar,
+  },
+  titulo: {
+    color: Palette.text,
+    fontSize: FontSize.title,
+    fontWeight: FontWeight.medium,
+    marginBottom: Spacing.xl,
+  },
+  mes: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 26,
+  },
+  mesSeta: {
+    color: Palette.muted,
+    fontSize: FontSize.body,
+  },
+  mesNome: {
+    color: Palette.text,
+    fontSize: FontSize.lg,
+    fontWeight: FontWeight.medium,
+  },
+  label: {
+    color: Palette.muted,
+    fontSize: FontSize.label,
+    letterSpacing: LetterSpacing.label,
+  },
+  resultado: {
+    color: Palette.text,
+    fontSize: FontSize.display,
+    fontWeight: FontWeight.medium,
+    fontVariant: ['tabular-nums'],
+    marginTop: 6,
+    marginBottom: Spacing.xs,
+  },
+  resultadoDetalhe: {
+    fontSize: FontSize.small,
+    marginBottom: 28,
+  },
+  grupo: {
+    marginBottom: Spacing.xs,
+  },
+  grupoEspaco: {
+    marginTop: 26,
+  },
+  linha: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: Palette.hairline,
+  },
+  linhaTexto: {
+    color: Palette.text,
+    fontSize: FontSize.body,
+  },
+  linhaValor: {
+    color: Palette.text,
+    fontSize: FontSize.body,
+    fontVariant: ['tabular-nums'],
+  },
+  vazio: {
+    color: Palette.muted,
+    fontSize: FontSize.body,
+  },
+  total: {
+    borderBottomWidth: 0,
+    paddingTop: Spacing.row,
+  },
+  totalTexto: {
+    fontSize: FontSize.body,
+    fontWeight: FontWeight.medium,
+  },
+  num: {
+    fontVariant: ['tabular-nums'],
+  },
+  track: {
+    height: 4,
+    backgroundColor: Palette.hairline,
+    borderRadius: Radius.track,
+    marginTop: Spacing.md,
+    marginBottom: Spacing.sm,
+    overflow: 'hidden',
+  },
+  trackFill: {
+    height: '100%',
+    backgroundColor: Palette.red,
+    opacity: 0.7,
+  },
+  nota: {
+    color: Palette.muted,
+    fontSize: FontSize.label,
+  },
+})

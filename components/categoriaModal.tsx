@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { FontSize, FontWeight, LetterSpacing, Palette, Radius, Spacing } from '../constants/theme';
 import { createCategoria } from '../services/categorias';
 
 interface CategoriaModalProps {
@@ -51,7 +52,7 @@ export default function CategoriaModal({ visible, onClose, onSucesso }: Categori
               <TextInput
                 style={styles.input}
                 placeholder="Ex: Combustível"
-                placeholderTextColor="#b8b3ac"
+                placeholderTextColor={Palette.faint}
                 value={nome}
                 onChangeText={setNome}
               />
@@ -78,19 +79,19 @@ export default function CategoriaModal({ visible, onClose, onSucesso }: Categori
                   onPress={() => setOrigem('PJ')}
                   style={[styles.toggleBtn, origem === 'PJ' && styles.toggleBtnActive]}
                 >
-                  <Text style={[styles.toggleText, origem === 'PJ' && { color: '#2563eb' }]}>🏢 PJ</Text>
+                  <Text style={[styles.toggleText, origem === 'PJ' && styles.toggleTextActive]}>PJ</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setOrigem('PF')}
                   style={[styles.toggleBtn, origem === 'PF' && styles.toggleBtnActive]}
                 >
-                  <Text style={[styles.toggleText, origem === 'PF' && { color: '#d97706' }]}>👤 PF</Text>
+                  <Text style={[styles.toggleText, origem === 'PF' && styles.toggleTextActive]}>PF</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setOrigem('AMBOS')}
                   style={[styles.toggleBtn, origem === 'AMBOS' && styles.toggleBtnActive]}
                 >
-                  <Text style={[styles.toggleText, origem === 'AMBOS' && { color: '#9333ea' }]}>⚡ Ambos</Text>
+                  <Text style={[styles.toggleText, origem === 'AMBOS' && styles.toggleTextActive]}>Ambos</Text>
                 </TouchableOpacity>
               </View>
 
@@ -101,8 +102,8 @@ export default function CategoriaModal({ visible, onClose, onSucesso }: Categori
               >
                 <Text style={styles.saveBtnText}>{salvando ? 'Salvando...' : 'Salvar categoria'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={onClose} style={{ alignItems: 'center', paddingVertical: 8 }}>
-                <Text style={{ color: '#9ca3af', fontSize: 14, fontWeight: '600' }}>Cancelar</Text>
+              <TouchableOpacity onPress={onClose} style={styles.cancelBtn}>
+                <Text style={styles.cancelText}>Cancelar</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -113,17 +114,19 @@ export default function CategoriaModal({ visible, onClose, onSucesso }: Categori
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 32, maxHeight: '85%' },
-  handle: { width: 36, height: 4, backgroundColor: '#e5e7eb', borderRadius: 2, alignSelf: 'center', marginBottom: 20 },
-  title: { fontSize: 18, fontWeight: '900', color: '#111827', marginBottom: 20 },
-  label: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, color: '#9ca3af', marginBottom: 8 },
-  input: { backgroundColor: '#f3f4f6', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 14, fontWeight: '600', color: '#111827', marginBottom: 16 },
-  toggleRow: { flexDirection: 'row', backgroundColor: '#f3f4f6', borderRadius: 12, padding: 4, marginBottom: 16, gap: 4 },
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: Palette.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0, borderColor: Palette.hairline, paddingHorizontal: Spacing.screenX, paddingTop: Spacing.sm, paddingBottom: Spacing.xxl, maxHeight: '85%' },
+  handle: { width: 36, height: 4, backgroundColor: Palette.faint, borderRadius: 2, alignSelf: 'center', marginBottom: 20 },
+  title: { fontSize: FontSize.xl, fontWeight: FontWeight.medium, color: Palette.text, marginBottom: 20 },
+  label: { fontSize: FontSize.label, letterSpacing: LetterSpacing.label, color: Palette.muted, marginBottom: Spacing.sm },
+  input: { borderWidth: 1, borderColor: Palette.hairline, borderRadius: Radius.button, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, fontSize: FontSize.base, color: Palette.text, marginBottom: Spacing.lg },
+  toggleRow: { flexDirection: 'row', borderWidth: 1, borderColor: Palette.hairline, borderRadius: Radius.button, padding: 3, marginBottom: Spacing.lg, gap: 3 },
   toggleBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
-  toggleBtnActive: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 2 },
-  toggleText: { fontSize: 14, fontWeight: '700', color: '#9ca3af' },
-  toggleTextActive: { color: '#111827' },
-  saveBtn: { backgroundColor: '#111827', borderRadius: 16, paddingVertical: 16, alignItems: 'center', marginBottom: 8 },
-  saveBtnText: { color: '#fff', fontWeight: '900', fontSize: 16 },
+  toggleBtnActive: { backgroundColor: Palette.hairline },
+  toggleText: { fontSize: FontSize.body, color: Palette.muted },
+  toggleTextActive: { color: Palette.text },
+  saveBtn: { borderWidth: 1, borderColor: Palette.greenBorder, borderRadius: Radius.button, padding: Spacing.row, alignItems: 'center', marginBottom: Spacing.sm },
+  saveBtnText: { color: Palette.green, fontSize: FontSize.body },
+  cancelBtn: { alignItems: 'center', paddingVertical: Spacing.sm },
+  cancelText: { color: Palette.muted, fontSize: FontSize.body },
 });

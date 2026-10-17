@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LancamentoModal from '../../components/lancamentoModal';
 import PendenteItem from '../../components/pendenteItem';
+import { FontSize, FontWeight, LetterSpacing, Palette, Radius, Spacing } from '../../constants/theme';
 import { useEmpresa } from '../../contexts/empresaContext';
 import { usePendentes } from '../../hooks/use-pendentes';
 import { getLancamentos, type LancamentoResponse } from '../../services/lancamentos';
@@ -9,6 +11,19 @@ import { sincronizarPendentes } from '../../services/sincronizacao';
 
 const fmt = (val: number) =>
   val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+const MESES = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+]
+
+const chaveDia = (iso: string) => new Date(iso).toDateString()
+
+const tituloDia = (iso: string) => {
+  const d = new Date(iso)
+  const ano = d.getFullYear() !== new Date().getFullYear() ? ` de ${d.getFullYear()}` : ''
+  return `${d.getDate()} de ${MESES[d.getMonth()]}${ano}`
+}
 
 export default function Lancamentos() {
   const { empresa } = useEmpresa()
@@ -20,6 +35,7 @@ export default function Lancamentos() {
   const [modalAberto, setModalAberto] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const pendentes = usePendentes().filter(p => p.empresaId === null || p.empresaId === empresa?.id)
+  const insets = useSafeAreaInsets()
 
   const carregarLancamentos = () => {
     console.log('empresa no lancamentos:', empresa)
@@ -68,16 +84,14 @@ export default function Lancamentos() {
     { label: 'PF', value: 'PF', group: 'origem' },
   ]
 
-  const formatarData = (dataISO: string) => new Date(dataISO).toLocaleDateString('pt-BR')
-
   // Criamos uma função isolada para renderizar o topo sem quebrar o layout
   const renderHeader = () => (
-    <View className="mb-2">
+    <View>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        className="py-3"
-        contentContainerStyle={{ gap: 8 }}
+        style={styles.chipsScroll}
+        contentContainerStyle={styles.chips}
       >
         {chips.map(chip => {
           const ativo = chip.group === 'tipo'
@@ -90,11 +104,9 @@ export default function Lancamentos() {
                 if (chip.group === 'tipo') setFiltroTipo(chip.value as any)
                 else setFiltroOrigem(chip.value as any)
               }}
-              className={`px-4 py-2.5 rounded-full border items-center justify-center ${
-                ativo ? 'bg-gray-900 border-gray-900' : 'bg-white border-gray-200'
-              }`}
+              style={[styles.chip, ativo && styles.chipAtivo]}
             >
-              <Text className={`text-xs font-bold ${ativo ? 'text-white' : 'text-gray-400'}`}>
+              <Text style={[styles.chipTexto, ativo && styles.chipTextoAtivo]}>
                 {chip.label}
               </Text>
             </TouchableOpacity>
@@ -103,13 +115,13 @@ export default function Lancamentos() {
       </ScrollView>
 
       {pendentes.length > 0 && (
-        <View className="gap-2 mb-3">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-xs text-amber-600 font-bold">
+        <View style={styles.pendentes}>
+          <View style={styles.pendentesTopo}>
+            <Text style={styles.pendentesQtd}>
               {pendentes.length} aguardando envio
             </Text>
-            <TouchableOpacity onPress={enviarPendentes} disabled={enviando}>
-              <Text className="text-xs font-bold text-gray-900">
+            <TouchableOpacity onPress={enviarPendentes} disabled={enviando} hitSlop={8}>
+              <Text style={styles.pendentesAcao}>
                 {enviando ? 'Enviando...' : 'Enviar agora'}
               </Text>
             </TouchableOpacity>
@@ -118,81 +130,64 @@ export default function Lancamentos() {
         </View>
       )}
 
-      <Text className="text-xs text-gray-400 font-semibold mt-1">
+      <Text style={styles.contagem}>
         {loading ? 'Carregando...' : `${filtrados.length} lançamento${filtrados.length !== 1 ? 's' : ''}`}
       </Text>
     </View>
   )
 
   return (
-    <View className="flex-1 bg-gray-100">
+    <View style={styles.screen}>
 
       {/* Cabeçalho Fixo */}
-      <View className="bg-[#1a1814] px-5 pb-5 pt-14">
-        <Text className="text-white text-2xl font-black mb-4">Lançamentos</Text>
-        <View className="bg-white/20 rounded-xl px-4 py-2.5">
-          <TextInput
-            className="text-white text-base font-medium"
-            placeholder="Buscar lançamentos..."
-            placeholderTextColor="rgba(255,255,255,0.5)"
-            value={busca}
-            onChangeText={setBusca}
-          />
-        </View>
+      <View style={[styles.cabecalho, { paddingTop: insets.top + Spacing.screenTop }]}>
+        <Text style={styles.titulo}>Lançamentos</Text>
+        <TextInput
+          style={styles.busca}
+          placeholder="Buscar lançamentos..."
+          placeholderTextColor={Palette.faint}
+          value={busca}
+          onChangeText={setBusca}
+        />
       </View>
 
-      {/* Lista Principal */}
       <FlatList
         data={filtrados}
         keyExtractor={item => String(item.id)}
-        ListHeaderComponent={renderHeader} // Moveu os filtros de forma limpa para dentro da FlatList
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 100, gap: 8 }}
+        ListHeaderComponent={renderHeader}
+        contentContainerStyle={styles.lista}
         ListEmptyComponent={
           !loading ? (
-            <View className="items-center py-12">
-              <Text className="text-gray-400 text-sm">Nenhum lançamento encontrado.</Text>
-            </View>
+            <Text style={styles.vazio}>Nenhum lançamento encontrado.</Text>
           ) : null
         }
-        renderItem={({ item }) => (
-          <View className="bg-white rounded-2xl px-4 py-3.5 flex-row items-center gap-3 shadow-sm">
-            <View className={`w-11 h-11 rounded-2xl items-center justify-center ${
-              item.tipo === 'RECEITA' ? 'bg-green-50' : 'bg-red-50'
-            }`}>
-              <Text className="text-xl">{item.tipo === 'RECEITA' ? '💰' : '🛒'}</Text>
-            </View>
-            <View className="flex-1">
-              <Text className="text-sm font-bold text-gray-900">{item.descricao}</Text>
-              <View className="flex-row items-center gap-1.5 mt-0.5">
-                <Text className="text-xs text-gray-400">{formatarData(item.data)}</Text>
-                <Text className="text-xs text-gray-300">·</Text>
-                <Text className="text-xs text-gray-400">{item.categoria.nome}</Text>
-                <View className={`px-1.5 py-0.5 rounded ${
-                  item.origem === 'PJ' ? 'bg-blue-50' : 'bg-amber-50'
-                }`}>
-                  <Text className={`text-xs font-bold ${
-                    item.origem === 'PJ' ? 'text-blue-600' : 'text-amber-600'
-                  }`}>
-                    {item.origem}
-                  </Text>
+        renderItem={({ item, index }) => {
+          const novoDia = index === 0 || chaveDia(filtrados[index - 1].data) !== chaveDia(item.data)
+          const ultimo = index === filtrados.length - 1
+          return (
+            <View>
+              {novoDia && <Text style={styles.dia}>{tituloDia(item.data)}</Text>}
+              <View style={[styles.item, ultimo && styles.itemUltimo]}>
+                <View style={styles.itemInfo}>
+                  <Text style={styles.itemTitulo} numberOfLines={1}>{item.descricao}</Text>
+                  <Text style={styles.itemMeta}>{item.categoria.nome} · {item.origem}</Text>
                 </View>
+                <Text
+                  style={[
+                    styles.itemValor,
+                    { color: item.tipo === 'RECEITA' ? Palette.green : Palette.red },
+                  ]}
+                >
+                  {item.tipo === 'RECEITA' ? '+' : '−'} {fmt(Number(item.valor))}
+                </Text>
               </View>
             </View>
-            <Text className={`text-base font-black ${
-              item.tipo === 'RECEITA' ? 'text-green-600' : 'text-red-500'
-            }`}>
-              {item.tipo === 'RECEITA' ? '+' : '−'}R$ {fmt(Number(item.valor))}
-            </Text>
-          </View>
-        )}
+          )
+        }}
       />
 
-      <TouchableOpacity
-        onPress={() => setModalAberto(true)}
-        className="absolute bottom-6 right-6 w-14 h-14 bg-[#1a1814] rounded-2xl items-center justify-center shadow-lg z-40"
-        style={{ elevation: 6 }}
-      >
-        <Text className="text-white text-2xl font-black">+</Text>
+      <TouchableOpacity onPress={() => setModalAberto(true)} style={styles.novo}>
+        <Text style={styles.novoTexto}>+ Novo lançamento</Text>
       </TouchableOpacity>
 
       <LancamentoModal
@@ -204,3 +199,133 @@ export default function Lancamentos() {
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: Palette.bg,
+  },
+  cabecalho: {
+    paddingHorizontal: Spacing.screenX,
+  },
+  titulo: {
+    color: Palette.text,
+    fontSize: FontSize.title,
+    fontWeight: FontWeight.medium,
+    marginBottom: Spacing.lg,
+  },
+  busca: {
+    color: Palette.text,
+    fontSize: FontSize.body,
+    borderWidth: 1,
+    borderColor: Palette.hairline,
+    borderRadius: Radius.button,
+    paddingHorizontal: Spacing.xl - Spacing.sm,
+    paddingVertical: Spacing.md,
+  },
+  lista: {
+    paddingHorizontal: Spacing.screenX,
+    paddingBottom: Spacing.lg,
+  },
+  chipsScroll: {
+    marginTop: Spacing.lg,
+    marginBottom: Spacing.md,
+  },
+  chips: {
+    gap: Spacing.sm,
+  },
+  chip: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: Palette.hairline,
+    borderRadius: Radius.chip,
+  },
+  chipAtivo: {
+    borderColor: Palette.borderStrong,
+  },
+  chipTexto: {
+    color: Palette.muted,
+    fontSize: FontSize.label,
+  },
+  chipTextoAtivo: {
+    color: Palette.text,
+  },
+  pendentes: {
+    gap: Spacing.sm,
+    marginBottom: Spacing.md,
+  },
+  pendentesTopo: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  pendentesQtd: {
+    color: Palette.amber,
+    fontSize: FontSize.label,
+  },
+  pendentesAcao: {
+    color: Palette.text,
+    fontSize: FontSize.label,
+  },
+  contagem: {
+    color: Palette.muted,
+    fontSize: FontSize.label,
+  },
+  vazio: {
+    color: Palette.muted,
+    fontSize: FontSize.body,
+    textAlign: 'center',
+    paddingVertical: Spacing.xxl + Spacing.lg,
+  },
+  dia: {
+    color: Palette.faint,
+    fontSize: FontSize.caption,
+    letterSpacing: LetterSpacing.caps,
+    textTransform: 'uppercase',
+    marginTop: 22,
+    marginBottom: Spacing.xxs,
+  },
+  item: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: Spacing.row,
+    borderBottomWidth: 1,
+    borderBottomColor: Palette.hairline,
+  },
+  itemUltimo: {
+    borderBottomWidth: 0,
+  },
+  itemInfo: {
+    flex: 1,
+    marginRight: Spacing.md,
+  },
+  itemTitulo: {
+    color: Palette.text,
+    fontSize: FontSize.base,
+  },
+  itemMeta: {
+    color: Palette.faint,
+    fontSize: FontSize.label,
+    marginTop: 3,
+  },
+  itemValor: {
+    fontSize: FontSize.base,
+    fontVariant: ['tabular-nums'],
+  },
+  novo: {
+    marginHorizontal: Spacing.screenX,
+    marginBottom: Spacing.row,
+    marginTop: Spacing.sm,
+    padding: Spacing.row,
+    borderWidth: 1,
+    borderColor: Palette.greenBorder,
+    borderRadius: Radius.button,
+    alignItems: 'center',
+  },
+  novoTexto: {
+    color: Palette.green,
+    fontSize: FontSize.body,
+  },
+})

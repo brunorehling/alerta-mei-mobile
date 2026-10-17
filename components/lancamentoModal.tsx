@@ -1,4 +1,5 @@
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FontSize, FontWeight, Palette, Spacing } from '../constants/theme';
 import { useEmpresa } from '../contexts/empresaContext';
 import { salvarLancamentoLocal } from '../services/LocalDB';
 import { createLancamento } from '../services/lancamentos';
@@ -58,8 +59,8 @@ export default function LancamentoModal({ visible, onClose, onSucesso }: Lancame
 }
 
 const styles = StyleSheet.create({
-  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 32, maxHeight: '85%', width: '100%' },
-  handle: { width: 36, height: 4, backgroundColor: '#e5e7eb', borderRadius: 2, alignSelf: 'center', marginBottom: 20 },
-  title: { fontSize: 18, fontWeight: '900', color: '#111827', marginBottom: 20 },
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: Palette.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0, borderColor: Palette.hairline, paddingHorizontal: Spacing.screenX, paddingTop: Spacing.sm, paddingBottom: Spacing.xxl, maxHeight: '85%', width: '100%' },
+  handle: { width: 36, height: 4, backgroundColor: Palette.faint, borderRadius: 2, alignSelf: 'center', marginBottom: 20 },
+  title: { fontSize: FontSize.xl, fontWeight: FontWeight.medium, color: Palette.text, marginBottom: 20 },
 });
