@@ -1,6 +1,7 @@
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { FontSize, FontWeight, Palette, Spacing } from '../constants/theme';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Font, Radius, Spacing } from '../constants/theme';
 import { useEmpresa } from '../contexts/empresaContext';
+import { createThemedStyles } from '../hooks/use-app-theme';
 import { salvarLancamentoLocal } from '../services/LocalDB';
 import { createLancamento } from '../services/lancamentos';
 import { semConexao } from '../services/sincronizacao';
@@ -14,6 +15,7 @@ interface LancamentoModalProps {
 
 export default function LancamentoModal({ visible, onClose, onSucesso }: LancamentoModalProps) {
   const { empresa, categorias } = useEmpresa();
+  const s = useStyles();
 
   if (!visible) return null;
 
@@ -43,13 +45,13 @@ export default function LancamentoModal({ visible, onClose, onSucesso }: Lancame
   };
 
   return (
-    <View style={styles.overlay}>
+    <View style={s.overlay}>
+      <Pressable style={StyleFill} onPress={onClose} accessibilityLabel="Fechar" />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ width: '100%' }}>
-        <View style={styles.sheet}>
-          <View style={styles.handle} />
-          <Text style={styles.title}>Novo lançamento</Text>
-
-          <ScrollView showsVerticalScrollIndicator={false}>
+        <View style={s.sheet}>
+          <View style={s.handle} />
+          <Text style={s.title}>Novo lançamento</Text>
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <LancamentoForm categorias={categorias} onSalvar={handleSalvar} onCancelar={onClose} />
           </ScrollView>
         </View>
@@ -58,9 +60,14 @@ export default function LancamentoModal({ visible, onClose, onSucesso }: Lancame
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: Palette.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0, borderColor: Palette.hairline, paddingHorizontal: Spacing.screenX, paddingTop: Spacing.sm, paddingBottom: Spacing.xxl, maxHeight: '85%', width: '100%' },
-  handle: { width: 36, height: 4, backgroundColor: Palette.faint, borderRadius: 2, alignSelf: 'center', marginBottom: 20 },
-  title: { fontSize: FontSize.xl, fontWeight: FontWeight.medium, color: Palette.text, marginBottom: 20 },
-});
+const StyleFill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
+
+const useStyles = createThemedStyles(c => ({
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, backgroundColor: c.scrim, justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: c.bg, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet,
+    paddingHorizontal: Spacing.screenX, paddingTop: 10, paddingBottom: Spacing.xl, maxHeight: '90%', width: '100%',
+  },
+  handle: { width: 40, height: 5, backgroundColor: c.ruleStrong, borderRadius: 3, alignSelf: 'center', marginBottom: 14 },
+  title: { fontFamily: Font.display, fontSize: 24, color: c.text, textTransform: 'uppercase', marginBottom: Spacing.lg },
+}));

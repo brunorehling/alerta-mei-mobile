@@ -28,11 +28,12 @@ export interface DREResponse {
   percentualDespesas: PercentualDespesa[]
 }
 
-export async function getDRE(mes?: number, ano?: number): Promise<DREResponse> {
+export async function getDRE(mes: number, ano: number, empresaId: number): Promise<DREResponse> {
   const params = new URLSearchParams()
-  if (mes) params.append('mes', String(mes))
-  if (ano) params.append('ano', String(ano))
-  
+  params.append('mes', String(mes))
+  params.append('ano', String(ano))
+  params.append('empresaId', String(empresaId))
+
   const { data } = await api.get<DREResponse>(`/dre?${params.toString()}`)
   return data
 }

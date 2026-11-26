@@ -1,4 +1,13 @@
+import {
+  Archivo_400Regular,
+  Archivo_500Medium,
+  Archivo_600SemiBold,
+  Archivo_700Bold,
+} from '@expo-google-fonts/archivo';
+import { ArchivoNarrow_600SemiBold, ArchivoNarrow_700Bold } from '@expo-google-fonts/archivo-narrow';
 import NetInfo from '@react-native-community/netinfo';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { Stack, router, useSegments } from 'expo-router';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
@@ -7,7 +16,9 @@ import { AppState } from 'react-native';
 import 'react-native-reanimated';
 import '../global.css';
 
+import { DarkColors, LightColors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { AssinaturaProvider } from '../contexts/AssinaturaContext';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { EmpresaProvider, useEmpresa } from '../contexts/empresaContext';
 import { sincronizarPendentes } from '../services/sincronizacao';
@@ -15,6 +26,19 @@ import { sincronizarPendentes } from '../services/sincronizacao';
 export const unstable_settings = {
   anchor: '(tabs)',
 };
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+const navTheme = (dark: boolean) => {
+  const base = dark ? DarkTheme : DefaultTheme;
+  const c = dark ? DarkColors : LightColors;
+  return {
+    ...base,
+    colors: { ...base.colors, primary: c.azul, background: c.bg, card: c.surface, text: c.text, border: c.rule },
+  };
+};
+
+const TELAS_PUBLICAS = ['login', 'cadastro', 'esqueci-senha', 'recuperar-senha'];
 
 function NavigationContent() {
   const colorScheme = useColorScheme();
@@ -49,7 +73,7 @@ function NavigationContent() {
       return;
     }
 
-    if (!user && tela !== 'login' && tela !== 'cadastro') {
+    if (!user && !TELAS_PUBLICAS.includes(tela)) {
       router.replace('/login');
     }
   }, [loading, user, segments, temInternet, refetchUser]);
@@ -66,16 +90,24 @@ function NavigationContent() {
     return () => sub.remove();
   }, [temInternet, user, empresa]);
 
-  if (loading || temInternet === null) return null;
+  const pronto = !loading && temInternet !== null;
+  useEffect(() => {
+    if (pronto) SplashScreen.hideAsync().catch(() => {});
+  }, [pronto]);
+
+  if (!pronto) return null;
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={navTheme(colorScheme === 'dark')}>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="cadastro" options={{ headerShown: false }} />
+        <Stack.Screen name="esqueci-senha" options={{ headerShown: false }} />
+        <Stack.Screen name="recuperar-senha" options={{ headerShown: false }} />
         <Stack.Screen name="cadastro-empresa" options={{ headerShown: false }} />
         <Stack.Screen name="lancamentos-offline" options={{ headerShown: false }} />
+        <Stack.Screen name="open-finance" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
       </Stack>
       <StatusBar style="auto" />
@@ -84,11 +116,24 @@ function NavigationContent() {
 }
 
 export default function RootLayout() {
+  const [fontesProntas, erroFontes] = useFonts({
+    Archivo_400Regular,
+    Archivo_500Medium,
+    Archivo_600SemiBold,
+    Archivo_700Bold,
+    ArchivoNarrow_600SemiBold,
+    ArchivoNarrow_700Bold,
+  });
+
+  if (!fontesProntas && !erroFontes) return null;
+
   return (
     <AuthProvider>
-      <EmpresaProvider>
-        <NavigationContent />
-      </EmpresaProvider>
+      <AssinaturaProvider>
+        <EmpresaProvider>
+          <NavigationContent />
+        </EmpresaProvider>
+      </AssinaturaProvider>
     </AuthProvider>
   );
 }

@@ -1,10 +1,11 @@
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
-import { Alert, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Alert, FlatList, KeyboardAvoidingView, Platform, Text, View } from 'react-native'
+import { Band, Notice, Sign } from '../components/am'
 import LancamentoForm, { type DadosLancamento } from '../components/lancamentoForm'
 import PendenteItem from '../components/pendenteItem'
-import { FontSize, FontWeight, LetterSpacing, Palette, Radius, Spacing } from '../constants/theme'
+import { Font, FontSize, Radius, Spacing } from '../constants/theme'
+import { createThemedStyles } from '../hooks/use-app-theme'
 import { usePendentes } from '../hooks/use-pendentes'
 import { salvarLancamentoLocal } from '../services/LocalDB'
 import { carregarDadosOffline, type DadosOffline } from '../services/offlineCache'
@@ -13,7 +14,7 @@ export default function LancamentosOffline() {
   const pendentes = usePendentes()
   const [dados, setDados] = useState<DadosOffline | null>(null)
   const [carregando, setCarregando] = useState(true)
-  const insets = useSafeAreaInsets()
+  const s = useStyles()
 
   useEffect(() => {
     carregarDadosOffline()
@@ -35,90 +36,66 @@ export default function LancamentosOffline() {
   }
 
   const cabecalho = (
-    <View style={{ paddingTop: insets.top + Spacing.screenTop, marginBottom: Spacing.sm }}>
-      <Text style={styles.titulo}>Sem conexão</Text>
-      <Text style={styles.descricao}>
-        Seus lançamentos ficam salvos no aparelho e são enviados automaticamente quando a internet voltar.
-      </Text>
+    <View>
+      <Band title="Sem conexão" />
+      <View style={s.corpo}>
+        <Text style={s.descricao}>
+          Seus lançamentos ficam salvos no aparelho e são enviados sozinhos quando a internet voltar.
+        </Text>
 
-      {carregando ? null : dados ? (
-        <View style={styles.form}>
-          <LancamentoForm categorias={dados.categorias} onSalvar={salvar} />
-        </View>
-      ) : (
-        <View style={styles.aviso}>
-          <View style={styles.avisoFaixa} />
-          <Text style={styles.avisoTexto}>
-            Para lançar sem internet, entre no app com conexão pelo menos uma vez para carregar sua empresa e categorias.
-          </Text>
-        </View>
-      )}
+        {carregando ? null : dados ? (
+          <View style={s.form}>
+            <LancamentoForm categorias={dados.categorias} onSalvar={salvar} />
+          </View>
+        ) : (
+          <View style={s.form}>
+            <Notice tone="amarela">
+              <Text style={s.avisoTexto}>
+                Para lançar sem internet, entre no app com conexão pelo menos uma vez para carregar sua empresa e categorias.
+              </Text>
+            </Notice>
+          </View>
+        )}
 
-      <Text style={styles.label}>
-        Pendentes de envio ({pendentes.length})
-      </Text>
+        <Sign>Aguardando envio ({pendentes.length})</Sign>
+      </View>
     </View>
   )
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar style="light" />
       <FlatList
         data={pendentes}
         keyExtractor={item => String(item.id)}
         ListHeaderComponent={cabecalho}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.lista}
-        renderItem={({ item }) => <PendenteItem item={item} />}
+        contentContainerStyle={s.lista}
+        ListFooterComponent={pendentes.length > 0 ? <View style={s.pendentesFim} /> : null}
+        renderItem={({ item, index }) => (
+          <View style={[s.pendenteWrap, index === 0 && s.pendenteTopo]}>
+            <PendenteItem item={item} />
+          </View>
+        )}
       />
     </KeyboardAvoidingView>
   )
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: Palette.bg,
+const useStyles = createThemedStyles(c => ({
+  screen: { flex: 1, backgroundColor: c.bg },
+  lista: { paddingBottom: 40 },
+  corpo: { paddingHorizontal: Spacing.screenX, paddingTop: Spacing.lg },
+  descricao: { fontFamily: Font.regular, fontSize: FontSize.body, lineHeight: 20, color: c.text2, marginBottom: Spacing.xl },
+  form: { marginBottom: Spacing.xl },
+  avisoTexto: { fontFamily: Font.regular, fontSize: FontSize.body, lineHeight: 20, color: c.text },
+  pendenteWrap: {
+    marginHorizontal: Spacing.screenX, backgroundColor: c.amarelaSoft,
+    borderLeftWidth: 1, borderRightWidth: 1, borderColor: c.amarelaLine,
   },
-  lista: {
-    paddingHorizontal: Spacing.screenX,
-    paddingBottom: 40,
-    gap: Spacing.sm,
+  pendenteTopo: { marginTop: Spacing.sm, borderTopLeftRadius: Radius.input, borderTopRightRadius: Radius.input, overflow: 'hidden' },
+  pendentesFim: {
+    height: 10, marginHorizontal: Spacing.screenX, backgroundColor: c.amarelaSoft, borderWidth: 1, borderTopWidth: 0,
+    borderColor: c.amarelaLine, borderBottomLeftRadius: Radius.input, borderBottomRightRadius: Radius.input,
   },
-  titulo: {
-    color: Palette.text,
-    fontSize: FontSize.title,
-    fontWeight: FontWeight.medium,
-    marginBottom: Spacing.sm,
-  },
-  descricao: {
-    color: Palette.muted,
-    fontSize: FontSize.small,
-    lineHeight: 19,
-    marginBottom: Spacing.xl,
-  },
-  form: {
-    marginBottom: Spacing.xl,
-  },
-  aviso: {
-    flexDirection: 'row',
-    gap: Spacing.row,
-    marginBottom: Spacing.xl,
-  },
-  avisoFaixa: {
-    width: 3,
-    borderRadius: Radius.track,
-    backgroundColor: Palette.amber,
-  },
-  avisoTexto: {
-    flex: 1,
-    color: Palette.text,
-    fontSize: FontSize.small,
-    lineHeight: 19,
-  },
-  label: {
-    color: Palette.muted,
-    fontSize: FontSize.label,
-    letterSpacing: LetterSpacing.label,
-  },
-})
+}))

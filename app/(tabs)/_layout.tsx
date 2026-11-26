@@ -1,67 +1,63 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { type ComponentProps } from 'react';
+import { View, type ColorValue } from 'react-native';
 
 import { HapticTab } from '@/components/haptic-tab';
-import { FontSize, Palette } from '@/constants/theme';
+import { Font, FontSize } from '@/constants/theme';
+import { useColors } from '@/hooks/use-app-theme';
 import '../../global.css';
 
+type FeatherName = ComponentProps<typeof Feather>['name'];
+
+function TabIcon({ name, color, focused, marker }: { name: FeatherName; color: ColorValue; focused: boolean; marker: string }) {
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <View
+        style={{
+          position: 'absolute', top: -9, width: 28, height: 4, borderRadius: 2,
+          backgroundColor: focused ? marker : 'transparent',
+        }}
+      />
+      <Feather size={22} name={name} color={color} />
+    </View>
+  );
+}
+
 export default function TabLayout() {
+  const c = useColors();
+  const icon = (name: FeatherName) =>
+    function IconeDaAba({ color, focused }: { color: ColorValue; focused: boolean }) {
+      return <TabIcon name={name} color={color} focused={focused} marker={c.azul} />;
+    };
+
   return (
     <>
+      {/* As telas de abas começam na faixa azul, então os ícones da barra de status são claros. */}
       <StatusBar style="light" />
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: Palette.text,
-          tabBarInactiveTintColor: Palette.faint,
+          tabBarActiveTintColor: c.text,
+          tabBarInactiveTintColor: c.muted,
           tabBarStyle: {
-            backgroundColor: Palette.bg,
-            borderTopColor: Palette.hairline,
+            backgroundColor: c.surface,
+            borderTopColor: c.rule,
             borderTopWidth: 1,
             paddingTop: 8,
             elevation: 0,
           },
-          tabBarLabelStyle: { fontSize: FontSize.tab },
-          sceneStyle: { backgroundColor: Palette.bg },
+          tabBarLabelStyle: { fontSize: FontSize.tab, fontFamily: Font.medium },
+          sceneStyle: { backgroundColor: c.bg },
           headerShown: false,
           tabBarButton: HapticTab,
         }}
       >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: 'Início',
-            tabBarIcon: ({ color }) => <Feather size={22} name="home" color={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="lancamentos"
-          options={{
-            title: 'Lançamentos',
-            tabBarIcon: ({ color }) => <Feather size={22} name="list" color={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="dre"
-          options={{
-            title: 'DRE',
-            tabBarIcon: ({ color }) => <Feather size={22} name="file-text" color={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="alertas"
-          options={{
-            title: 'Alertas',
-            tabBarIcon: ({ color }) => <Feather size={22} name="bell" color={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="configuracoes"
-          options={{
-            title: 'Ajustes',
-            tabBarIcon: ({ color }) => <Feather size={22} name="settings" color={color} />,
-          }}
-        />
+        <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: icon('home') }} />
+        <Tabs.Screen name="lancamentos" options={{ title: 'Lançamentos', tabBarIcon: icon('list') }} />
+        <Tabs.Screen name="dre" options={{ title: 'DRE', tabBarIcon: icon('file-text') }} />
+        <Tabs.Screen name="alertas" options={{ title: 'Alertas', tabBarIcon: icon('bell') }} />
+        <Tabs.Screen name="configuracoes" options={{ title: 'Ajustes', tabBarIcon: icon('sliders') }} />
       </Tabs>
     </>
   );

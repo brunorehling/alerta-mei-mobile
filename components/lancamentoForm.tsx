@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { FontSize, LetterSpacing, Palette, Radius, Spacing } from '../constants/theme';
+import { Alert, Text, TextInput, View } from 'react-native';
+import { Font, FontSize, LetterSpacing, Spacing } from '../constants/theme';
+import { createThemedStyles, useColors } from '../hooks/use-app-theme';
 import type { CategoriaResponse } from '../services/lancamentos';
+import { ChoiceChips, Field, FieldLabel, Halves, PrimaryButton, TextButton } from './am';
 
 export interface DadosLancamento {
   tipo: 'RECEITA' | 'DESPESA';
@@ -25,9 +27,11 @@ export default function LancamentoForm({ categorias, onSalvar, onCancelar }: Lan
   const [descricao, setDescricao] = useState('');
   const [categoriaId, setCategoriaId] = useState<number | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const s = useStyles();
+  const c = useColors();
 
-  const categoriasFiltradas = categorias.filter(c =>
-    c.tipo === tipo && (c.origem === origem || c.origem === 'AMBOS')
+  const categoriasFiltradas = categorias.filter(cat =>
+    cat.tipo === tipo && (cat.origem === origem || cat.origem === 'AMBOS')
   );
 
   const resetForm = () => {
@@ -39,11 +43,11 @@ export default function LancamentoForm({ categorias, onSalvar, onCancelar }: Lan
   };
 
   const handleSalvar = async () => {
-    const valorNum = parseFloat(valor.replace(',', '.'));
-    const categoria = categoriasFiltradas.find(c => c.id === categoriaId);
+    const valorNum = parseFloat(valor.replace(/\./g, '').replace(',', '.'));
+    const categoria = categoriasFiltradas.find(cat => cat.id === categoriaId);
 
     if (!valorNum || valorNum <= 0 || !descricao || !categoria) {
-      Alert.alert('Atenção', 'Preencha todos os campos.');
+      Alert.alert('Atenção', 'Preencha valor, descrição e categoria.');
       return;
     }
 
@@ -59,91 +63,85 @@ export default function LancamentoForm({ categorias, onSalvar, onCancelar }: Lan
 
   return (
     <View>
-      <Text style={styles.label}>Tipo</Text>
-      <View style={styles.toggleRow}>
-        <TouchableOpacity onPress={() => { setTipo('RECEITA'); setCategoriaId(null); }} style={[styles.toggleBtn, tipo === 'RECEITA' && styles.toggleBtnActive]}>
-          <Text style={[styles.toggleText, tipo === 'RECEITA' && styles.toggleTextActive]}>↑ Entrada</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => { setTipo('DESPESA'); setCategoriaId(null); }} style={[styles.toggleBtn, tipo === 'DESPESA' && styles.toggleBtnActive]}>
-          <Text style={[styles.toggleText, tipo === 'DESPESA' && styles.toggleTextActive]}>↓ Saída</Text>
-        </TouchableOpacity>
-      </View>
-
-      <Text style={styles.label}>Valor</Text>
-      <TextInput
-        style={styles.inputValor}
-        placeholder="R$ 0,00"
-        placeholderTextColor={Palette.faint}
-        keyboardType="decimal-pad"
-        value={valor}
-        onChangeText={setValor}
+      <Halves
+        value={tipo}
+        onChange={v => { setTipo(v); setCategoriaId(null); }}
+        options={[
+          { label: 'Entrada', value: 'RECEITA', tone: 'verde', icon: 'arrow-up' },
+          { label: 'Saída', value: 'DESPESA', tone: 'vermelha', icon: 'arrow-down' },
+        ]}
       />
 
-      <Text style={styles.label}>Descrição</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Ex: Serviço prestado"
-        placeholderTextColor={Palette.faint}
-        value={descricao}
-        onChangeText={setDescricao}
+      <View style={s.bloco}>
+        <FieldLabel>Valor</FieldLabel>
+        <View style={s.valor}>
+          <Text style={s.moeda}>R$</Text>
+          <TextInput
+            style={s.valorInput}
+            placeholder="0,00"
+            placeholderTextColor={c.ruleStrong}
+            keyboardType="decimal-pad"
+            value={valor}
+            onChangeText={setValor}
+            accessibilityLabel="Valor"
+          />
+        </View>
+      </View>
+
+      <View style={s.bloco}>
+        <Field
+          label="Descrição"
+          placeholder="Ex.: serviço prestado"
+          value={descricao}
+          onChangeText={setDescricao}
+        />
+      </View>
+
+      <FieldLabel>Categoria</FieldLabel>
+      {categoriasFiltradas.length === 0 ? (
+        <Text style={s.semCategoria}>Nenhuma categoria para esse tipo. Crie uma em Ajustes › Categorias.</Text>
+      ) : (
+        <ChoiceChips
+          value={categoriaId}
+          onChange={setCategoriaId}
+          options={categoriasFiltradas.map(cat => ({ label: cat.nome, value: cat.id }))}
+        />
+      )}
+
+      <View style={s.bloco}>
+        <FieldLabel>Isso é para…</FieldLabel>
+        <Halves
+          value={origem}
+          onChange={v => { setOrigem(v); setCategoriaId(null); }}
+          options={[
+            { label: 'Meu negócio', value: 'PJ', tone: 'azul' },
+            { label: 'Uso pessoal', value: 'PF', tone: 'lilas' },
+          ]}
+        />
+      </View>
+
+      <PrimaryButton
+        label="Salvar lançamento"
+        onPress={handleSalvar}
+        loading={salvando}
+        style={{ marginTop: Spacing.xl }}
       />
-
-      <Text style={styles.label}>Categoria</Text>
-      <View style={styles.chipRow}>
-        {categoriasFiltradas.length === 0 ? (
-          <Text style={styles.semCategoria}>Nenhuma categoria disponível para esse tipo.</Text>
-        ) : (
-          categoriasFiltradas.map(cat => (
-            <TouchableOpacity
-              key={cat.id}
-              onPress={() => setCategoriaId(cat.id)}
-              style={[styles.chip, categoriaId === cat.id && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, categoriaId === cat.id && styles.chipTextActive]}>{cat.nome}</Text>
-            </TouchableOpacity>
-          ))
-        )}
-      </View>
-
-      <Text style={styles.label}>Isso é para...</Text>
-      <View style={styles.toggleRow}>
-        <TouchableOpacity onPress={() => { setOrigem('PJ'); setCategoriaId(null); }} style={[styles.toggleBtn, origem === 'PJ' && styles.toggleBtnActive]}>
-          <Text style={[styles.toggleText, origem === 'PJ' && styles.toggleTextActive]}>Meu negócio</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => { setOrigem('PF'); setCategoriaId(null); }} style={[styles.toggleBtn, origem === 'PF' && styles.toggleBtnActive]}>
-          <Text style={[styles.toggleText, origem === 'PF' && styles.toggleTextActive]}>Uso pessoal</Text>
-        </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity onPress={handleSalvar} disabled={salvando} style={[styles.saveBtn, { opacity: salvando ? 0.6 : 1 }]}>
-        <Text style={styles.saveBtnText}>{salvando ? 'Salvando...' : 'Salvar lançamento'}</Text>
-      </TouchableOpacity>
       {onCancelar && (
-        <TouchableOpacity onPress={onCancelar} style={styles.cancelBtn}>
-          <Text style={styles.cancelText}>Cancelar</Text>
-        </TouchableOpacity>
+        <View style={{ alignItems: 'center', marginTop: Spacing.xs }}>
+          <TextButton label="Cancelar" onPress={onCancelar} tone="muted" />
+        </View>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  label: { fontSize: FontSize.label, letterSpacing: LetterSpacing.label, color: Palette.muted, marginBottom: Spacing.sm },
-  input: { borderWidth: 1, borderColor: Palette.hairline, borderRadius: Radius.button, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, fontSize: FontSize.base, color: Palette.text, marginBottom: Spacing.lg },
-  inputValor: { borderWidth: 1, borderColor: Palette.hairline, borderRadius: Radius.button, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, fontSize: FontSize.stat, fontVariant: ['tabular-nums'], color: Palette.text, marginBottom: Spacing.lg },
-  toggleRow: { flexDirection: 'row', borderWidth: 1, borderColor: Palette.hairline, borderRadius: Radius.button, padding: 3, marginBottom: Spacing.lg, gap: 3 },
-  toggleBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
-  toggleBtnActive: { backgroundColor: Palette.hairline },
-  toggleText: { fontSize: FontSize.body, color: Palette.muted },
-  toggleTextActive: { color: Palette.text },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.lg },
-  chip: { paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: Radius.chip, borderWidth: 1, borderColor: Palette.hairline },
-  chipActive: { borderColor: Palette.borderStrong },
-  chipText: { fontSize: FontSize.label, color: Palette.muted },
-  chipTextActive: { color: Palette.text },
-  semCategoria: { fontSize: FontSize.label, color: Palette.muted },
-  saveBtn: { borderWidth: 1, borderColor: Palette.greenBorder, borderRadius: Radius.button, padding: Spacing.row, alignItems: 'center', marginBottom: Spacing.sm },
-  saveBtnText: { color: Palette.green, fontSize: FontSize.body },
-  cancelBtn: { alignItems: 'center', paddingVertical: Spacing.sm },
-  cancelText: { color: Palette.muted, fontSize: FontSize.body },
-});
+const useStyles = createThemedStyles(c => ({
+  bloco: { marginTop: Spacing.lg },
+  valor: { flexDirection: 'row', alignItems: 'baseline', gap: 6, borderBottomWidth: 2, borderBottomColor: c.text, paddingBottom: 2 },
+  moeda: { fontFamily: Font.display, fontSize: 28, color: c.text },
+  valorInput: {
+    flex: 1, fontFamily: Font.display, fontSize: FontSize.valor, letterSpacing: LetterSpacing.hero, color: c.text,
+    paddingVertical: 0, fontVariant: ['tabular-nums'],
+  },
+  semCategoria: { fontFamily: Font.regular, fontSize: FontSize.small, color: c.muted },
+}));

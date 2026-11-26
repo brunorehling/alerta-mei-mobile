@@ -1,116 +1,209 @@
-import { useState } from 'react'
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import Feather from '@expo/vector-icons/Feather'
+import { router } from 'expo-router'
+import { useState, type ReactNode } from 'react'
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { Band, PrimaryButton, Sign, StateChip, type Tone } from '../../components/am'
 import CategoriaModal from '../../components/categoriaModal'
-import { FontSize, FontWeight, Palette, Radius, Spacing } from '../../constants/theme'
+import { Font, FontSize, LIMITE_MEI, Radius, Spacing } from '../../constants/theme'
+import { useAssinatura } from '../../contexts/AssinaturaContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { useEmpresa } from '../../contexts/empresaContext'
+import { createThemedStyles, useColors } from '../../hooks/use-app-theme'
+import { mensagemDeErro } from '../../services/api'
+import type { AssinaturaStatus } from '../../services/assinatura'
+import { logout } from '../../services/auth'
+import { fmtInt } from '../../utils/format'
+
+const dataBR = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
+
+const descreverPlano = (a: AssinaturaStatus) => {
+  switch (a.status) {
+    case 'TRIAL':
+      return a.trialExpired ? 'Teste encerrado' : `Teste · ${a.daysRemaining} ${a.daysRemaining === 1 ? 'dia' : 'dias'}`
+    case 'PENDING':
+      return 'Aguardando pagamento'
+    case 'ACTIVE':
+      return a.subscriptionEnd ? `Ativo até ${dataBR(a.subscriptionEnd)}` : 'Ativo'
+    case 'CANCELED':
+      return 'Cancelado'
+    default:
+      return 'Somente leitura'
+  }
+}
+
+const tomPlano = (a: AssinaturaStatus): Tone =>
+  a.readOnly ? 'vermelha' : a.status === 'ACTIVE' ? 'verde' : 'amarela'
 
 function ConfigRow({
-  label, value, danger = false, ultimo = false, onPress,
+  label, value, danger = false, ultimo = false, onPress, children,
 }: {
   label: string
   value?: string
   danger?: boolean
   ultimo?: boolean
   onPress?: () => void
+  children?: ReactNode
 }) {
+  const s = useStyles()
+  const c = useColors()
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
       disabled={!onPress}
-      style={[styles.row, ultimo && styles.rowUltimo]}
+      style={({ pressed }) => [s.row, ultimo && s.rowUltimo, pressed && { backgroundColor: c.track }]}
+      accessibilityRole={onPress ? 'button' : undefined}
     >
-      <Text style={[styles.rowLabel, danger && { color: Palette.red }]}>{label}</Text>
-      {value && (
-        <Text style={[styles.rowValor, danger && { color: Palette.red }]} numberOfLines={1}>
-          {value}
-        </Text>
-      )}
-    </TouchableOpacity>
+      <Text style={[s.rowLabel, danger && s.danger]}>{label}</Text>
+      <View style={s.rowDireita}>
+        {children}
+        {value ? <Text style={s.rowValor} numberOfLines={1}>{value}</Text> : null}
+        {onPress && !danger ? <Feather name="chevron-right" size={18} color={c.faint} /> : null}
+      </View>
+    </Pressable>
+  )
+}
+
+function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const s = useStyles()
+  return (
+    <View style={s.grupo}>
+      <Sign style={s.grupoTitulo}>{titulo}</Sign>
+      <View style={s.lista}>{children}</View>
+    </View>
   )
 }
 
 export default function Configuracoes() {
-  const { user } = useAuth()
-  const { empresa, categorias, refetchCategorias } = useEmpresa()
+  const { user, refetchUser } = useAuth()
+  const { assinatura, assinar } = useAssinatura()
+  const [abrindoCheckout, setAbrindoCheckout] = useState(false)
+  const { empresa, categorias, refetchCategorias, atualizarEmpresa } = useEmpresa()
   const [atividade, setAtividade] = useState(empresa?.atividade ?? '')
   const [editando, setEditando] = useState(false)
   const [modalCategoriaAberta, setModalCategoriaAberta] = useState(false)
-  const insets = useSafeAreaInsets()
+  const s = useStyles()
+  const c = useColors()
 
-  const salvarAtividade = () => {
-    setEditando(false)
-    Alert.alert('Salvo', 'Ramo de atividade atualizado com sucesso!')
+  const [salvandoAtividade, setSalvandoAtividade] = useState(false)
+
+  const salvarAtividade = async () => {
+    setSalvandoAtividade(true)
+    try {
+      await atualizarEmpresa({ atividade: atividade.trim() })
+      setEditando(false)
+      Alert.alert('Salvo', 'Ramo de atividade atualizado.')
+    } catch (err) {
+      Alert.alert('Erro', mensagemDeErro(err, 'Não foi possível salvar. Tente novamente.'))
+    } finally {
+      setSalvandoAtividade(false)
+    }
+  }
+
+  const iniciarAssinatura = async () => {
+    setAbrindoCheckout(true)
+    await assinar()
+    setAbrindoCheckout(false)
   }
 
   const confirmarLogout = () => {
     Alert.alert('Sair', 'Deseja sair da conta?', [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sair', style: 'destructive', onPress: () => {} },
+      {
+        text: 'Sair',
+        style: 'destructive',
+        // Limpa a sessão; com o usuário nulo, o layout raiz leva para o login
+        onPress: async () => {
+          await logout()
+          await refetchUser()
+        },
+      },
     ])
   }
 
+  const iniciais = (user?.nome ?? '')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(p => p[0]?.toUpperCase())
+    .join('')
+
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.screenTop }]}
-    >
+    <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <Band title="Ajustes" />
 
-      <Text style={styles.titulo}>Ajustes</Text>
-
-      <View style={styles.perfil}>
-        <Text style={styles.perfilNome}>{user?.nome ?? ''}</Text>
-        {user?.email ? <Text style={styles.perfilEmail}>{user.email}</Text> : null}
+      <View style={s.perfil}>
+        <View style={s.avatar}>
+          <Text style={s.avatarTexto}>{iniciais || '–'}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.perfilNome} numberOfLines={1}>{user?.nome ?? ''}</Text>
+          {user?.email ? <Text style={s.perfilEmail} numberOfLines={1}>{user.email}</Text> : null}
+        </View>
       </View>
 
-      <View style={styles.sec}>
-        <Text style={styles.secTitulo}>Empresa</Text>
+      <Grupo titulo="Empresa">
         <ConfigRow label="CNPJ" value={empresa?.cnpj} />
         <ConfigRow
           label="Ramo de atividade"
-          value={editando ? undefined : `${atividade} ›`}
-          onPress={() => setEditando(true)}
+          value={editando ? undefined : atividade}
+          onPress={editando ? undefined : () => setEditando(true)}
           ultimo={!editando}
         />
         {editando && (
-          <View style={styles.edicao}>
+          <View style={s.edicao}>
             <TextInput
-              style={styles.input}
+              style={s.input}
               value={atividade}
               onChangeText={setAtividade}
               placeholder="Descreva a atividade"
-              placeholderTextColor={Palette.faint}
+              placeholderTextColor={c.faint}
               autoFocus
             />
-            <TouchableOpacity onPress={salvarAtividade} style={styles.salvar}>
-              <Text style={styles.salvarTexto}>Salvar</Text>
-            </TouchableOpacity>
+            <PrimaryButton label="Salvar" onPress={salvarAtividade} loading={salvandoAtividade} />
           </View>
         )}
-      </View>
+      </Grupo>
 
-      <View style={styles.sec}>
-        <Text style={styles.secTitulo}>Financeiro</Text>
-        <ConfigRow label="Limite MEI" value="R$ 81.000" />
-        <ConfigRow label="Tipo de tributação" value={empresa?.tipoTributacao} />
+      <Grupo titulo="Financeiro">
+        <ConfigRow label="Limite MEI" value={`R$ ${fmtInt(LIMITE_MEI)}`} />
+        <ConfigRow label="Tributação" value={empresa?.tipoTributacao} />
         <ConfigRow
           label="Categorias"
-          value={`${categorias.length} ›`}
+          value={String(categorias.length)}
           onPress={() => setModalCategoriaAberta(true)}
+        />
+        <ConfigRow
+          label="Contas bancárias"
+          value="Open Finance"
+          onPress={() => router.push('/open-finance')}
           ultimo
         />
-      </View>
+      </Grupo>
 
-      <View style={styles.sec}>
-        <Text style={styles.secTitulo}>App</Text>
+      {assinatura && (
+        <Grupo titulo="Assinatura">
+          <ConfigRow label="Plano" ultimo={!assinatura.canSubscribe}>
+            <StateChip tone={tomPlano(assinatura)} label={descreverPlano(assinatura)} />
+          </ConfigRow>
+          {assinatura.canSubscribe && (
+            <ConfigRow
+              label={abrindoCheckout ? 'Abrindo pagamento…' : 'Assinar'}
+              value={`R$ ${Number(assinatura.valorMensal).toFixed(2).replace('.', ',')}/mês`}
+              onPress={abrindoCheckout ? undefined : iniciarAssinatura}
+              ultimo
+            />
+          )}
+        </Grupo>
+      )}
+
+      <Grupo titulo="App">
         <ConfigRow
           label="Notificações"
-          value="Ativadas ›"
+          value="Ativadas"
           onPress={() => Alert.alert('Notificações', 'Em breve: configurar notificações')}
         />
-        <ConfigRow label="Sair da conta" value="›" danger onPress={confirmarLogout} ultimo />
-      </View>
+        <ConfigRow label="Sair da conta" danger onPress={confirmarLogout} ultimo />
+      </Grupo>
 
       <CategoriaModal
         visible={modalCategoriaAberta}
@@ -120,91 +213,40 @@ export default function Configuracoes() {
           Alert.alert('Sucesso', 'Categoria criada! Ela já está disponível nos lançamentos.')
         }}
       />
-
     </ScrollView>
   )
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: Palette.bg,
-  },
-  content: {
-    paddingHorizontal: Spacing.screenX,
-    paddingBottom: Spacing.xxl,
-  },
-  titulo: {
-    color: Palette.text,
-    fontSize: FontSize.title,
-    fontWeight: FontWeight.medium,
-    marginBottom: Spacing.xl,
-  },
+const useStyles = createThemedStyles(c => ({
+  screen: { flex: 1, backgroundColor: c.bg },
+  content: { paddingBottom: Spacing.xxl },
+
   perfil: {
-    marginBottom: Spacing.sm,
+    flexDirection: 'row', alignItems: 'center', gap: 14, padding: Spacing.screenX,
+    backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.rule,
   },
-  perfilNome: {
-    color: Palette.text,
-    fontSize: FontSize.xl,
-    fontWeight: FontWeight.medium,
-  },
-  perfilEmail: {
-    color: Palette.muted,
-    fontSize: FontSize.small,
-    marginTop: Spacing.xxs,
-  },
-  sec: {
-    marginTop: Spacing.xxl,
-  },
-  secTitulo: {
-    color: Palette.muted,
-    fontSize: FontSize.label,
-    fontWeight: FontWeight.regular,
-    marginBottom: Spacing.xs,
-  },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: c.azul, alignItems: 'center', justifyContent: 'center' },
+  avatarTexto: { fontFamily: Font.display, fontSize: 22, color: c.onColor },
+  perfilNome: { fontFamily: Font.bold, fontSize: FontSize.xl, color: c.text },
+  perfilEmail: { fontFamily: Font.regular, fontSize: FontSize.small, color: c.muted, marginTop: 2 },
+
+  grupo: { marginTop: 26 },
+  grupoTitulo: { paddingHorizontal: Spacing.screenX, marginBottom: Spacing.sm, color: c.muted, fontSize: 13 },
+  lista: { backgroundColor: c.surface, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.rule },
+
   row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: Spacing.md,
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: Palette.hairline,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md, minHeight: 52,
+    paddingHorizontal: Spacing.screenX, borderBottomWidth: 1, borderBottomColor: c.rule,
   },
-  rowUltimo: {
-    borderBottomWidth: 0,
-  },
-  rowLabel: {
-    color: Palette.text,
-    fontSize: FontSize.base,
-  },
-  rowValor: {
-    flexShrink: 1,
-    color: Palette.muted,
-    fontSize: FontSize.body,
-  },
-  edicao: {
-    gap: Spacing.sm,
-    paddingBottom: Spacing.row,
-  },
+  rowUltimo: { borderBottomWidth: 0 },
+  rowLabel: { fontFamily: Font.regular, fontSize: FontSize.base, color: c.text },
+  rowDireita: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
+  rowValor: { flexShrink: 1, fontFamily: Font.regular, fontSize: FontSize.base, color: c.muted },
+  danger: { fontFamily: Font.semibold, color: c.vermelhaTxt },
+
+  edicao: { gap: Spacing.sm, padding: Spacing.screenX, paddingTop: 0 },
   input: {
-    color: Palette.text,
-    fontSize: FontSize.body,
-    borderWidth: 1,
-    borderColor: Palette.hairline,
-    borderRadius: Radius.button,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
+    height: 48, borderWidth: 1, borderColor: c.rule, borderRadius: Radius.input, paddingHorizontal: 14,
+    backgroundColor: c.surface, fontFamily: Font.regular, fontSize: FontSize.base, color: c.text,
   },
-  salvar: {
-    padding: Spacing.md,
-    borderWidth: 1,
-    borderColor: Palette.greenBorder,
-    borderRadius: Radius.button,
-    alignItems: 'center',
-  },
-  salvarTexto: {
-    color: Palette.green,
-    fontSize: FontSize.body,
-  },
-})
+}))

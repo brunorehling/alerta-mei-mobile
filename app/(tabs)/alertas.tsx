@@ -1,44 +1,38 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FontSize, FontWeight, Palette, Radius, Spacing } from '../../constants/theme';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Band, BandAction, ErroCarga, Segmented, Skeleton, Station, type Tone } from '../../components/am';
+import { Font, FontSize, Spacing } from '../../constants/theme';
+import { createThemedStyles } from '../../hooks/use-app-theme';
 import { getAlertas, marcarComoLido as marcarComoLidoApi, type AlertaResponse } from '../../services/alertas';
 
-const statusCor = {
-  ok: Palette.green,
-  aviso: Palette.amber,
-  info: Palette.faint,
-  critico: Palette.red,
+const status: Record<string, { tone: Tone; rotulo: string }> = {
+  critico: { tone: 'vermelha', rotulo: 'Urgente' },
+  aviso: { tone: 'amarela', rotulo: 'Atenção' },
+  ok: { tone: 'verde', rotulo: 'Limite' },
+  info: { tone: 'azul', rotulo: 'Aviso' },
 }
 
-const getStatus = (tipo: string): keyof typeof statusCor => {
-  if (tipo === 'CRITICO') return 'critico'
-  if (tipo === 'AVISO' || tipo === 'DAS') return 'aviso'
-  if (tipo === 'LIMITE') return 'ok'
-  return 'info'
-}
-
-function AlertasSkeleton({ paddingTop }: { paddingTop: number }) {
-  return (
-    <View style={[styles.screen, styles.content, { paddingTop }]}>
-      <View style={[styles.skeleton, { width: 90, height: 22, marginBottom: Spacing.xl }]} />
-      {[1, 2, 3].map(i => (
-        <View key={i} style={[styles.skeleton, { height: 64, marginBottom: Spacing.lg }]} />
-      ))}
-    </View>
-  )
+const getStatus = (tipo: string) => {
+  if (tipo === 'CRITICO') return status.critico
+  if (tipo === 'AVISO' || tipo === 'DAS') return status.aviso
+  if (tipo === 'LIMITE') return status.ok
+  return status.info
 }
 
 export default function Alertas() {
   const [alertas, setAlertas] = useState<AlertaResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [filtro, setFiltro] = useState<'todos' | 'nao_lidos'>('todos')
-  const insets = useSafeAreaInsets()
+  const s = useStyles()
+
+  const [erro, setErro] = useState(false)
 
   const carregarAlertas = () => {
     setLoading(true)
+    setErro(false)
     getAlertas()
-      .then(res => setAlertas(res.data))
+      .then(setAlertas)
+      .catch(() => setErro(true))
       .finally(() => setLoading(false))
   }
 
@@ -68,174 +62,102 @@ export default function Alertas() {
     }
   }
 
-  const formatarData = (dataISO: string) => new Date(dataISO).toLocaleDateString('pt-BR')
+  const formatarData = (dataISO: string) =>
+    new Date(dataISO).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 
-  const paddingTop = insets.top + Spacing.screenTop
+  if (loading) {
+    return (
+      <View style={s.screen}>
+        <Band title="Alertas" />
+        <View style={{ padding: Spacing.screenX, gap: Spacing.lg }}>
+          <Skeleton w={180} h={34} />
+          {[1, 2, 3].map(i => <Skeleton key={i} h={72} />)}
+        </View>
+      </View>
+    )
+  }
 
-  if (loading) return <AlertasSkeleton paddingTop={paddingTop} />
+  // Sem isso, uma falha mostraria "Nenhum alerta" e esconderia os pendentes
+  if (erro) {
+    return (
+      <View style={s.screen}>
+        <Band title="Alertas" />
+        <ErroCarga onTentar={carregarAlertas} />
+      </View>
+    )
+  }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop }]}>
+    <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      <Band
+        title="Alertas"
+        right={naoLidos > 0 ? <BandAction label="Marcar todos como lidos" onPress={marcarTodosLidos} /> : 'Tudo em dia'}
+      />
 
-      <View style={styles.topo}>
-        <Text style={styles.titulo}>Alertas</Text>
-        {naoLidos > 0 && (
-          <TouchableOpacity onPress={marcarTodosLidos} hitSlop={8}>
-            <Text style={styles.acao}>Marcar todos</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-      <Text style={styles.subtitulo}>
-        {naoLidos > 0 ? `${naoLidos} não lido${naoLidos > 1 ? 's' : ''}` : 'Tudo em dia'}
-      </Text>
-
-      <View style={styles.chips}>
-        {(['todos', 'nao_lidos'] as const).map(f => (
-          <TouchableOpacity
-            key={f}
-            onPress={() => setFiltro(f)}
-            style={[styles.chip, filtro === f && styles.chipAtivo]}
-          >
-            <Text style={[styles.chipTexto, filtro === f && styles.chipTextoAtivo]}>
-              {f === 'todos' ? 'Todos' : 'Não lidos'}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <Segmented
+        style={s.filtro}
+        value={filtro}
+        onChange={setFiltro}
+        options={[
+          { label: 'Todos', value: 'todos' },
+          { label: naoLidos > 0 ? `Não lidos (${naoLidos})` : 'Não lidos', value: 'nao_lidos' },
+        ]}
+      />
 
       {filtrados.length === 0 ? (
-        <Text style={styles.vazio}>Nenhum alerta pendente</Text>
+        <Text style={s.vazio}>
+          {filtro === 'nao_lidos' ? 'Tudo em dia. Nenhum alerta não lido.' : 'Nenhum alerta por enquanto.'}
+        </Text>
       ) : (
-        filtrados.map((alerta, i) => (
-          <View
-            key={alerta.id}
-            style={[
-              styles.alerta,
-              i === filtrados.length - 1 && styles.alertaUltimo,
-              alerta.lido && styles.lido,
-            ]}
-          >
-            <View style={[styles.faixa, { backgroundColor: statusCor[getStatus(alerta.tipo)] }]} />
-            <View style={styles.alertaCorpo}>
-              <Text style={styles.alertaTitulo}>{alerta.tipo}</Text>
-              <Text style={styles.alertaMensagem}>{alerta.mensagem}</Text>
-              <Text style={styles.alertaData}>{formatarData(alerta.data_alerta)}</Text>
-              {!alerta.lido && (
-                <TouchableOpacity
-                  onPress={() => marcarLido(alerta.id)}
-                  style={styles.marcar}
-                  hitSlop={8}
-                >
-                  <Text style={styles.acao}>Marcar como lido</Text>
-                </TouchableOpacity>
-              )}
+        filtrados.map((alerta, i) => {
+          const st = getStatus(alerta.tipo)
+          return (
+            <View
+              key={alerta.id}
+              style={[s.alerta, i === filtrados.length - 1 && s.alertaUltimo, alerta.lido && s.lido]}
+            >
+              <View style={{ marginTop: 2 }}>
+                <Station tone={st.tone} size={16} />
+              </View>
+              <View style={s.corpo}>
+                <Text style={s.rotulo}>{st.rotulo}</Text>
+                <View style={s.tituloLinha}>
+                  <Text style={s.titulo}>{alerta.tipo}</Text>
+                  <Text style={s.data}>{formatarData(alerta.data_alerta)}</Text>
+                </View>
+                <Text style={s.mensagem}>{alerta.mensagem}</Text>
+                {!alerta.lido && (
+                  <Pressable onPress={() => marcarLido(alerta.id)} hitSlop={10} style={s.marcar} accessibilityRole="button">
+                    <Text style={s.marcarTexto}>Marcar como lido</Text>
+                  </Pressable>
+                )}
+              </View>
             </View>
-          </View>
-        ))
+          )
+        })
       )}
-
     </ScrollView>
   )
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: Palette.bg,
-  },
-  content: {
-    paddingHorizontal: Spacing.screenX,
-    paddingBottom: Spacing.xxl,
-  },
-  skeleton: {
-    backgroundColor: Palette.hairline,
-    borderRadius: Radius.bar,
-  },
-  topo: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-  },
-  titulo: {
-    color: Palette.text,
-    fontSize: FontSize.title,
-    fontWeight: FontWeight.medium,
-  },
-  subtitulo: {
-    color: Palette.muted,
-    fontSize: FontSize.small,
-    marginTop: Spacing.xs,
-    marginBottom: Spacing.lg,
-  },
-  acao: {
-    color: Palette.muted,
-    fontSize: FontSize.label,
-  },
-  chips: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-    marginBottom: Spacing.xs,
-  },
-  chip: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: Palette.hairline,
-    borderRadius: Radius.chip,
-  },
-  chipAtivo: {
-    borderColor: Palette.borderStrong,
-  },
-  chipTexto: {
-    color: Palette.muted,
-    fontSize: FontSize.label,
-  },
-  chipTextoAtivo: {
-    color: Palette.text,
-  },
-  vazio: {
-    color: Palette.muted,
-    fontSize: FontSize.body,
-    textAlign: 'center',
-    paddingVertical: Spacing.xxl + Spacing.lg,
-  },
+const useStyles = createThemedStyles(c => ({
+  screen: { flex: 1, backgroundColor: c.bg },
+  content: { paddingBottom: Spacing.xxl },
+  filtro: { marginHorizontal: Spacing.screenX, marginTop: 14, marginBottom: Spacing.sm },
+  vazio: { fontFamily: Font.regular, fontSize: FontSize.body, color: c.muted, textAlign: 'center', paddingVertical: 48 },
+
   alerta: {
-    flexDirection: 'row',
-    gap: Spacing.row,
-    paddingVertical: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: Palette.hairline,
+    flexDirection: 'row', gap: 14, paddingHorizontal: Spacing.screenX, paddingVertical: 16,
+    borderBottomWidth: 1, borderBottomColor: c.rule,
   },
-  alertaUltimo: {
-    borderBottomWidth: 0,
-  },
-  lido: {
-    opacity: 0.5,
-  },
-  faixa: {
-    width: 3,
-    borderRadius: Radius.track,
-  },
-  alertaCorpo: {
-    flex: 1,
-  },
-  alertaTitulo: {
-    color: Palette.text,
-    fontSize: FontSize.base,
-    marginBottom: Spacing.xs,
-  },
-  alertaMensagem: {
-    color: Palette.muted,
-    fontSize: FontSize.small,
-    lineHeight: 19,
-  },
-  alertaData: {
-    color: Palette.faint,
-    fontSize: FontSize.caption,
-    marginTop: 6,
-  },
-  marcar: {
-    alignSelf: 'flex-start',
-    marginTop: Spacing.sm,
-  },
-})
+  alertaUltimo: { borderBottomWidth: 0 },
+  lido: { opacity: 0.5 },
+  corpo: { flex: 1 },
+  rotulo: { fontFamily: Font.display, fontSize: 11, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 },
+  tituloLinha: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.sm },
+  titulo: { flex: 1, fontFamily: Font.bold, fontSize: FontSize.base, color: c.text },
+  data: { fontFamily: Font.regular, fontSize: FontSize.label, color: c.muted },
+  mensagem: { fontFamily: Font.regular, fontSize: FontSize.body, lineHeight: 20, color: c.text2, marginTop: 4 },
+  marcar: { alignSelf: 'flex-start', marginTop: Spacing.sm, minHeight: 32, justifyContent: 'center' },
+  marcarTexto: { fontFamily: Font.bold, fontSize: FontSize.small, color: c.azulTxt },
+}))

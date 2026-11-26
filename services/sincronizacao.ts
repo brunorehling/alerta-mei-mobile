@@ -1,6 +1,7 @@
 import { isAxiosError } from 'axios'
+import { assinaturaExigida } from './api'
 import { listarPendentes, registrarErroPendente, removerPendente } from './LocalDB'
-import { createLancamento } from './lancamentos'
+import { createLancamento, lancamentoJaGravado } from './lancamentos'
 
 export interface ResultadoSincronizacao {
   enviados: number
@@ -33,21 +34,28 @@ async function executar(empresaId: number): Promise<ResultadoSincronizacao> {
     if (p.empresaId !== null && p.empresaId !== empresaId) continue
     if (p.categoriaId === null) continue
 
+    const payload = {
+      tipo: p.tipo,
+      origem: p.origem,
+      valor: p.valor,
+      descricao: p.descricao,
+      data: p.data,
+      empresaId,
+      categoriaId: p.categoriaId,
+    }
+
     try {
-      await createLancamento({
-        tipo: p.tipo,
-        origem: p.origem,
-        valor: p.valor,
-        descricao: p.descricao,
-        data: p.data,
-        empresaId,
-        categoriaId: p.categoriaId,
-      })
+      // Se o servidor gravou e só a resposta se perdeu, não envia de novo
+      if (!(await lancamentoJaGravado(payload))) await createLancamento(payload)
       removerPendente(p.id)
       enviados++
     } catch (erro) {
-      // Sem conexão ou sessão expirada: interrompe e tenta de novo depois.
-      if (semConexao(erro) || (isAxiosError(erro) && erro.response?.status === 401)) break
+      // Sem conexão, sessão expirada ou assinatura inativa: interrompe e tenta de novo depois.
+      if (
+        semConexao(erro) ||
+        assinaturaExigida(erro) ||
+        (isAxiosError(erro) && erro.response?.status === 401)
+      ) break
 
       const mensagem = isAxiosError(erro)
         ? erro.response?.data?.message ?? `Erro ${erro.response?.status}`

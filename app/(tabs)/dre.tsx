@@ -1,28 +1,13 @@
+import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FontSize, FontWeight, LetterSpacing, Palette, Radius, Spacing } from '../../constants/theme';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Band, ErroCarga, Money, Sign, Skeleton } from '../../components/am';
+import { Font, FontSize, Spacing } from '../../constants/theme';
 import { useEmpresa } from '../../contexts/empresaContext';
+import { createThemedStyles, useColors } from '../../hooks/use-app-theme';
+import { useLancamentosMudaram } from '../../services/eventos';
 import { getDRE, type DREResponse } from '../../services/dre';
-
-const fmt = (val: number) =>
-  val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
-const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
-
-function DRESkeleton({ paddingTop }: { paddingTop: number }) {
-  return (
-    <View style={[styles.screen, styles.content, { paddingTop }]}>
-      <View style={[styles.skeleton, { width: 60, height: 22, marginBottom: Spacing.xl }]} />
-      <View style={[styles.skeleton, { height: 16, marginBottom: 26 }]} />
-      <View style={[styles.skeleton, { width: 110, height: 12, marginBottom: Spacing.sm }]} />
-      <View style={[styles.skeleton, { width: 200, height: 34, marginBottom: 28 }]} />
-      {[1, 2, 3, 4].map(i => (
-        <View key={i} style={[styles.skeleton, { height: 14, marginBottom: Spacing.lg }]} />
-      ))}
-    </View>
-  )
-}
+import { fmt, MESES } from '../../utils/format';
 
 export default function DRE() {
   const { empresa } = useEmpresa()
@@ -30,15 +15,23 @@ export default function DRE() {
   const [loading, setLoading] = useState(true)
   const [mesIdx, setMesIdx] = useState(new Date().getMonth())
   const [ano, setAno] = useState(new Date().getFullYear())
-  const insets = useSafeAreaInsets()
+  const s = useStyles()
+  const c = useColors()
 
-  useEffect(() => {
+  const [erro, setErro] = useState(false)
+
+  const carregarDRE = () => {
     if (!empresa) return
     setLoading(true)
-    getDRE(mesIdx + 1, ano)
+    setErro(false)
+    getDRE(mesIdx + 1, ano, empresa.id)
       .then(setDre)
+      .catch(() => setErro(true))
       .finally(() => setLoading(false))
-  }, [empresa, mesIdx, ano])
+  }
+
+  useEffect(carregarDRE, [empresa, mesIdx, ano])
+  useLancamentosMudaram(carregarDRE)
 
   const mesAnterior = () => {
     if (mesIdx === 0) { setMesIdx(11); setAno(a => a - 1) }
@@ -50,205 +43,201 @@ export default function DRE() {
     else setMesIdx(m => m + 1)
   }
 
-  const paddingTop = insets.top + Spacing.screenTop
+  const hoje = new Date()
+  const ehMesAtual = mesIdx === hoje.getMonth() && ano === hoje.getFullYear()
 
-  if (loading) return <DRESkeleton paddingTop={paddingTop} />
+  const navegacao = (
+    <View style={s.mesNav}>
+      <Pressable onPress={mesAnterior} style={s.mesBtn} accessibilityLabel="Mês anterior" hitSlop={4}>
+        <Feather name="chevron-left" size={22} color={c.text} />
+      </Pressable>
+      <Text style={s.mesNome}>{MESES[mesIdx]} {ano}</Text>
+      <Pressable
+        onPress={proximoMes}
+        disabled={ehMesAtual}
+        style={s.mesBtn}
+        accessibilityLabel="Próximo mês"
+        hitSlop={4}
+      >
+        <Feather name="chevron-right" size={22} color={ehMesAtual ? c.ruleStrong : c.text} />
+      </Pressable>
+    </View>
+  )
+
+  if (loading) {
+    return (
+      <View style={s.screen}>
+        <Band title="DRE" right={empresa?.nome} />
+        {navegacao}
+        <View style={s.hero}>
+          <Skeleton w={120} h={12} />
+          <Skeleton w={230} h={64} style={{ marginTop: Spacing.md }} />
+        </View>
+        <View style={{ paddingHorizontal: Spacing.screenX, gap: Spacing.lg, marginTop: Spacing.xl }}>
+          {[1, 2, 3, 4, 5].map(i => <Skeleton key={i} h={14} />)}
+        </View>
+      </View>
+    )
+  }
+
+  if (erro || !dre) {
+    return (
+      <View style={s.screen}>
+        <Band title="DRE" right={empresa?.nome} />
+        {navegacao}
+        <ErroCarga onTentar={carregarDRE} />
+      </View>
+    )
+  }
 
   const resultadoMes = dre?.resultadoMes ?? 0
-  const isPositivo = resultadoMes >= 0
+  const positivo = resultadoMes >= 0
   const totalReceitas = dre?.receitas.total ?? 0
   const totalDespesas = dre?.despesas.total ?? 0
   const variacao = dre?.comparacaoMesAnterior.variacaoPercentual ?? 0
+  const resultadoAnterior = dre?.comparacaoMesAnterior.mesAnterior ?? 0
   const margem = totalReceitas > 0 ? Math.round((resultadoMes / totalReceitas) * 100) : null
-  const corResultado = isPositivo ? Palette.green : Palette.red
+  const nomeAnterior = MESES[mesIdx === 0 ? 11 : mesIdx - 1]
+  const maiorComparacao = Math.max(Math.abs(resultadoMes), Math.abs(resultadoAnterior), 1)
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop }]}>
-      <Text style={styles.titulo}>DRE</Text>
+    <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      <Band title="DRE" right={empresa?.nome} />
+      {navegacao}
 
-      <View style={styles.mes}>
-        <TouchableOpacity onPress={mesAnterior} hitSlop={12}>
-          <Text style={styles.mesSeta}>←</Text>
-        </TouchableOpacity>
-        <Text style={styles.mesNome}>{meses[mesIdx]} {ano}</Text>
-        <TouchableOpacity onPress={proximoMes} hitSlop={12}>
-          <Text style={styles.mesSeta}>→</Text>
-        </TouchableOpacity>
+      <View style={s.hero}>
+        <Text style={s.lbl}>Resultado do mês</Text>
+        <Money valor={resultadoMes} color={positivo ? undefined : c.vermelhaTxt} />
+        <View style={s.heroSub}>
+          <Text style={[s.heroSubForte, { color: positivo ? c.verdeTxt : c.vermelhaTxt }]}>
+            {positivo ? 'Lucro' : 'Prejuízo'}{margem !== null ? ` · margem de ${margem}%` : ''}
+          </Text>
+          {resultadoAnterior !== 0 && (
+            <Text style={s.heroSubTexto}>
+              {variacao >= 0 ? '+' : '−'}{Math.abs(variacao).toFixed(0)}% vs. {nomeAnterior.toLowerCase()}
+            </Text>
+          )}
+        </View>
       </View>
 
-      <Text style={styles.label}>Resultado do mês</Text>
-      <Text style={styles.resultado}>R$ {fmt(resultadoMes)}</Text>
-      <Text style={[styles.resultadoDetalhe, { color: corResultado }]}>
-        {isPositivo ? 'Lucro líquido' : 'Prejuízo líquido'}
-        {margem !== null ? ` · margem de ${margem}%` : ''}
-      </Text>
-
-      <Text style={[styles.label, styles.grupo]}>Receitas</Text>
-      {(dre?.receitas.categorias ?? []).length === 0 ? (
-        <Text style={[styles.linha, styles.vazio]}>Nenhuma receita neste mês.</Text>
-      ) : (
-        dre?.receitas.categorias.map(c => (
-          <View key={c.categoriaId} style={styles.linha}>
-            <Text style={styles.linhaTexto}>{c.categoria}</Text>
-            <Text style={styles.linhaValor}>{fmt(c.total)}</Text>
-          </View>
-        ))
-      )}
-      <View style={[styles.linha, styles.total]}>
-        <Text style={[styles.totalTexto, { color: Palette.green }]}>Total</Text>
-        <Text style={[styles.totalTexto, styles.num, { color: Palette.green }]}>{fmt(totalReceitas)}</Text>
+      <View style={s.grupo}>
+        <Sign style={[s.grupoTitulo, { color: c.verdeTxt }]}>Receitas</Sign>
+        {(dre?.receitas.categorias ?? []).length === 0 ? (
+          <Text style={s.vazio}>Nenhuma receita neste mês.</Text>
+        ) : (
+          dre?.receitas.categorias.map(cat => (
+            <View key={cat.categoriaId} style={s.linha}>
+              <Text style={s.linhaTexto}>{cat.categoria}</Text>
+              <Text style={s.linhaValor}>{fmt(cat.total)}</Text>
+            </View>
+          ))
+        )}
+        <View style={[s.linha, s.total]}>
+          <Text style={s.totalTexto}>Total de receitas</Text>
+          <Text style={[s.totalTexto, s.num, { color: c.verdeTxt }]}>{fmt(totalReceitas)}</Text>
+        </View>
       </View>
 
-      <Text style={[styles.label, styles.grupo, styles.grupoEspaco]}>Despesas</Text>
-      {(dre?.despesas.categorias ?? []).length === 0 ? (
-        <Text style={[styles.linha, styles.vazio]}>Nenhuma despesa neste mês.</Text>
-      ) : (
-        dre?.despesas.categorias.map(c => (
-          <View key={c.categoriaId} style={styles.linha}>
-            <Text style={styles.linhaTexto}>{c.categoria}</Text>
-            <Text style={styles.linhaValor}>{fmt(c.total)}</Text>
-          </View>
-        ))
-      )}
-      <View style={[styles.linha, styles.total]}>
-        <Text style={[styles.totalTexto, { color: Palette.red }]}>Total</Text>
-        <Text style={[styles.totalTexto, styles.num, { color: Palette.red }]}>{fmt(totalDespesas)}</Text>
+      <View style={s.grupo}>
+        <Sign style={[s.grupoTitulo, { color: c.vermelhaTxt }]}>Despesas</Sign>
+        {(dre?.despesas.categorias ?? []).length === 0 ? (
+          <Text style={s.vazio}>Nenhuma despesa neste mês.</Text>
+        ) : (
+          dre?.despesas.categorias.map(cat => (
+            <View key={cat.categoriaId} style={s.linha}>
+              <Text style={s.linhaTexto}>{cat.categoria}</Text>
+              <Text style={s.linhaValor}>{fmt(cat.total)}</Text>
+            </View>
+          ))
+        )}
+        <View style={[s.linha, s.total]}>
+          <Text style={s.totalTexto}>Total de despesas</Text>
+          <Text style={[s.totalTexto, s.num, { color: c.vermelhaTxt }]}>{fmt(totalDespesas)}</Text>
+        </View>
       </View>
 
       {(dre?.percentualDespesas ?? []).length > 0 && (
-        <>
-          <Text style={[styles.label, styles.grupoEspaco, { marginBottom: Spacing.xs }]}>
-            Despesas por categoria
-          </Text>
+        <View style={s.grupo}>
+          <Sign style={s.grupoTitulo}>Para onde foi o dinheiro</Sign>
           {dre?.percentualDespesas.map(p => (
-            <View key={p.categoria}>
-              <View style={styles.track}>
-                <View style={[styles.trackFill, { width: `${Math.min(p.percentual, 100)}%` }]} />
+            <View key={p.categoria} style={s.barra}>
+              <Text style={s.barraNome} numberOfLines={1}>{p.categoria}</Text>
+              <View style={s.barraTrack}>
+                <View style={[s.barraFill, { width: `${Math.min(p.percentual, 100)}%` }]} />
               </View>
-              <Text style={styles.nota}>{p.categoria} · {Math.round(p.percentual)}%</Text>
+              <Text style={s.barraPct}>{Math.round(p.percentual)}%</Text>
             </View>
           ))}
-        </>
+        </View>
       )}
 
-      <Text style={[styles.label, styles.grupo, styles.grupoEspaco]}>Vs. mês anterior</Text>
-      <View style={styles.linha}>
-        <Text style={styles.linhaTexto}>{meses[mesIdx === 0 ? 11 : mesIdx - 1]}</Text>
-        <Text style={styles.linhaValor}>R$ {fmt(dre?.comparacaoMesAnterior.mesAnterior ?? 0)}</Text>
-      </View>
-      <View style={[styles.linha, { borderBottomWidth: 0 }]}>
-        <Text style={styles.linhaTexto}>Variação</Text>
-        <Text style={[styles.linhaValor, { color: variacao >= 0 ? Palette.green : Palette.red }]}>
-          {variacao >= 0 ? '↑' : '↓'} {Math.abs(variacao).toFixed(0)}%
-        </Text>
+      <View style={s.grupo}>
+        <Sign style={s.grupoTitulo}>Comparação com {nomeAnterior.toLowerCase()}</Sign>
+        {[
+          { nome: nomeAnterior, valor: resultadoAnterior, atual: false },
+          { nome: MESES[mesIdx], valor: resultadoMes, atual: true },
+        ].map(m => (
+          <View key={m.nome} style={s.comp}>
+            <Text style={[s.compNome, m.atual && s.compAtual]}>{m.nome.slice(0, 3)}</Text>
+            <View style={s.compTrack}>
+              <View
+                style={[
+                  s.compFill,
+                  {
+                    width: `${(Math.abs(m.valor) / maiorComparacao) * 100}%`,
+                    backgroundColor: m.valor < 0 ? c.vermelha : m.atual ? c.azul : c.ruleStrong,
+                  },
+                ]}
+              />
+            </View>
+            <Text style={[s.compValor, m.atual && s.compAtual]}>{m.valor < 0 ? '−' : ''}{fmt(Math.abs(m.valor))}</Text>
+          </View>
+        ))}
       </View>
     </ScrollView>
   )
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: Palette.bg,
+const useStyles = createThemedStyles(c => ({
+  screen: { flex: 1, backgroundColor: c.bg },
+  content: { paddingBottom: Spacing.xxl },
+
+  mesNav: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.sm,
+    paddingVertical: 4, backgroundColor: c.surface, borderBottomWidth: 1, borderBottomColor: c.rule,
   },
-  content: {
-    paddingHorizontal: Spacing.screenX,
-    paddingBottom: Spacing.xxl,
-  },
-  skeleton: {
-    backgroundColor: Palette.hairline,
-    borderRadius: Radius.bar,
-  },
-  titulo: {
-    color: Palette.text,
-    fontSize: FontSize.title,
-    fontWeight: FontWeight.medium,
-    marginBottom: Spacing.xl,
-  },
-  mes: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 26,
-  },
-  mesSeta: {
-    color: Palette.muted,
-    fontSize: FontSize.body,
-  },
-  mesNome: {
-    color: Palette.text,
-    fontSize: FontSize.lg,
-    fontWeight: FontWeight.medium,
-  },
-  label: {
-    color: Palette.muted,
-    fontSize: FontSize.label,
-    letterSpacing: LetterSpacing.label,
-  },
-  resultado: {
-    color: Palette.text,
-    fontSize: FontSize.display,
-    fontWeight: FontWeight.medium,
-    fontVariant: ['tabular-nums'],
-    marginTop: 6,
-    marginBottom: Spacing.xs,
-  },
-  resultadoDetalhe: {
-    fontSize: FontSize.small,
-    marginBottom: 28,
-  },
-  grupo: {
-    marginBottom: Spacing.xs,
-  },
-  grupoEspaco: {
-    marginTop: 26,
-  },
+  mesBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  mesNome: { fontFamily: Font.bold, fontSize: FontSize.xl, color: c.text },
+
+  hero: { paddingHorizontal: Spacing.screenX, paddingTop: 22 },
+  lbl: { fontFamily: Font.regular, fontSize: FontSize.small, color: c.muted, marginBottom: 2 },
+  heroSub: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 10 },
+  heroSubForte: { fontFamily: Font.bold, fontSize: FontSize.body },
+  heroSubTexto: { fontFamily: Font.regular, fontSize: FontSize.body, color: c.text2 },
+
+  grupo: { marginTop: Spacing.section },
+  grupoTitulo: { paddingHorizontal: Spacing.screenX, marginBottom: Spacing.xs },
   linha: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 11,
-    borderBottomWidth: 1,
-    borderBottomColor: Palette.hairline,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 46,
+    marginHorizontal: Spacing.screenX, borderBottomWidth: 1, borderBottomColor: c.rule,
   },
-  linhaTexto: {
-    color: Palette.text,
-    fontSize: FontSize.body,
-  },
-  linhaValor: {
-    color: Palette.text,
-    fontSize: FontSize.body,
-    fontVariant: ['tabular-nums'],
-  },
-  vazio: {
-    color: Palette.muted,
-    fontSize: FontSize.body,
-  },
-  total: {
-    borderBottomWidth: 0,
-    paddingTop: Spacing.row,
-  },
-  totalTexto: {
-    fontSize: FontSize.body,
-    fontWeight: FontWeight.medium,
-  },
-  num: {
-    fontVariant: ['tabular-nums'],
-  },
-  track: {
-    height: 4,
-    backgroundColor: Palette.hairline,
-    borderRadius: Radius.track,
-    marginTop: Spacing.md,
-    marginBottom: Spacing.sm,
-    overflow: 'hidden',
-  },
-  trackFill: {
-    height: '100%',
-    backgroundColor: Palette.red,
-    opacity: 0.7,
-  },
-  nota: {
-    color: Palette.muted,
-    fontSize: FontSize.label,
-  },
-})
+  linhaTexto: { fontFamily: Font.regular, fontSize: FontSize.base, color: c.text, flex: 1 },
+  linhaValor: { fontFamily: Font.regular, fontSize: FontSize.base, color: c.text, fontVariant: ['tabular-nums'] },
+  total: { borderBottomWidth: 0, borderTopWidth: 2, borderTopColor: c.text, marginTop: -1 },
+  totalTexto: { fontFamily: Font.bold, fontSize: FontSize.base, color: c.text },
+  num: { fontVariant: ['tabular-nums'] },
+  vazio: { fontFamily: Font.regular, fontSize: FontSize.body, color: c.muted, paddingHorizontal: Spacing.screenX, paddingVertical: 12 },
+
+  barra: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 32, paddingHorizontal: Spacing.screenX },
+  barraNome: { width: 100, fontFamily: Font.regular, fontSize: FontSize.small, color: c.text2 },
+  barraTrack: { flex: 1, height: 10, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' },
+  barraFill: { height: '100%', borderRadius: 2, backgroundColor: c.vermelha },
+  barraPct: { width: 40, textAlign: 'right', fontFamily: Font.bold, fontSize: FontSize.small, color: c.text, fontVariant: ['tabular-nums'] },
+
+  comp: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 36, paddingHorizontal: Spacing.screenX },
+  compNome: { width: 36, fontFamily: Font.regular, fontSize: FontSize.small, color: c.muted },
+  compTrack: { flex: 1, height: 14, borderRadius: 3, backgroundColor: c.track, overflow: 'hidden' },
+  compFill: { height: '100%', borderRadius: 3 },
+  compValor: { minWidth: 84, textAlign: 'right', fontFamily: Font.regular, fontSize: FontSize.small, color: c.text2, fontVariant: ['tabular-nums'] },
+  compAtual: { fontFamily: Font.bold, color: c.text },
+}))

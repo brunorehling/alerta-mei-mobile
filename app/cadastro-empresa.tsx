@@ -2,8 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { Alert, View } from 'react-native'
 import { z } from 'zod'
+import { AuthShell, AuthTitle, ChoiceChips, Field, FieldLabel, PrimaryButton } from '../components/am'
+import { Spacing } from '../constants/theme'
 import { createEmpresa } from '../services/empresa'
 
 const schema = z.object({
@@ -17,7 +19,7 @@ const schema = z.object({
 
 type EmpresaForm = z.infer<typeof schema>
 
-const tributacoes = [
+const tributacoes: { label: string; value: EmpresaForm['tipoTributacao'] }[] = [
   { label: 'Comércio', value: 'COMERCIO' },
   { label: 'Indústria', value: 'INDUSTRIA' },
   { label: 'Serviço', value: 'SERVICO' },
@@ -45,112 +47,29 @@ export default function CadastroEmpresa() {
   }
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-[#1a1814]"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
-        <View className="flex-1 justify-center px-6 py-12">
+    <AuthShell>
+      <AuthTitle title="Sua empresa" lead="Só mais um passo para começar." />
 
-          <View className="items-center mb-8">
-            <Text className="text-white text-2xl font-black">Sua empresa</Text>
-            <Text className="text-white/40 text-sm mt-1 text-center">
-              Só mais um passo para começar a organizar suas finanças
-            </Text>
-          </View>
+      <Controller control={control} name="nome" render={({ field: { onChange, value } }) => (
+        <Field label="Nome da empresa" placeholder="Ex.: Mercearia Silva" value={value} onChangeText={onChange} error={errors.nome?.message} />
+      )} />
+      <Controller control={control} name="cnpj" render={({ field: { onChange, value } }) => (
+        <Field label="CNPJ" placeholder="00.000.000/0000-00" keyboardType="numbers-and-punctuation" value={value} onChangeText={onChange} error={errors.cnpj?.message} />
+      )} />
+      <Controller control={control} name="atividade" render={({ field: { onChange, value } }) => (
+        <Field label="Ramo de atividade" placeholder="Ex.: mecânica de veículos" value={value} onChangeText={onChange} error={errors.atividade?.message} />
+      )} />
 
-          <View className="gap-4">
-            <View>
-              <Text className="text-white/50 text-xs font-bold uppercase tracking-wider mb-2">Nome da empresa</Text>
-              <Controller
-                control={control}
-                name="nome"
-                render={({ field: { onChange, value } }) => (
-                  <TextInput
-                    className="bg-white/10 border border-white/10 rounded-xl px-4 py-3.5 text-white text-base"
-                    placeholder="Ex: Mercearia Silva"
-                    placeholderTextColor="rgba(255,255,255,0.3)"
-                    value={value}
-                    onChangeText={onChange}
-                  />
-                )}
-              />
-              {errors.nome && <Text className="text-red-400 text-xs mt-1">{errors.nome.message}</Text>}
-            </View>
+      <View style={{ marginBottom: Spacing.xl }}>
+        <FieldLabel>Tipo de tributação</FieldLabel>
+        <ChoiceChips
+          value={tributacaoSelecionada}
+          onChange={v => setValue('tipoTributacao', v)}
+          options={tributacoes}
+        />
+      </View>
 
-            <View>
-              <Text className="text-white/50 text-xs font-bold uppercase tracking-wider mb-2">CNPJ</Text>
-              <Controller
-                control={control}
-                name="cnpj"
-                render={({ field: { onChange, value } }) => (
-                  <TextInput
-                    className="bg-white/10 border border-white/10 rounded-xl px-4 py-3.5 text-white text-base"
-                    placeholder="00.000.000/0000-00"
-                    placeholderTextColor="rgba(255,255,255,0.3)"
-                    value={value}
-                    onChangeText={onChange}
-                  />
-                )}
-              />
-              {errors.cnpj && <Text className="text-red-400 text-xs mt-1">{errors.cnpj.message}</Text>}
-            </View>
-
-            <View>
-              <Text className="text-white/50 text-xs font-bold uppercase tracking-wider mb-2">Ramo de atividade</Text>
-              <Controller
-                control={control}
-                name="atividade"
-                render={({ field: { onChange, value } }) => (
-                  <TextInput
-                    className="bg-white/10 border border-white/10 rounded-xl px-4 py-3.5 text-white text-base"
-                    placeholder="Ex: Desenvolvimento de software"
-                    placeholderTextColor="rgba(255,255,255,0.3)"
-                    value={value}
-                    onChangeText={onChange}
-                  />
-                )}
-              />
-              {errors.atividade && <Text className="text-red-400 text-xs mt-1">{errors.atividade.message}</Text>}
-            </View>
-
-            <View>
-              <Text className="text-white/50 text-xs font-bold uppercase tracking-wider mb-2">Tipo de tributação</Text>
-              <View className="flex-row flex-wrap gap-2">
-                {tributacoes.map(t => (
-                  <TouchableOpacity
-                    key={t.value}
-                    onPress={() => setValue('tipoTributacao', t.value as any)}
-                    className={`px-4 py-2.5 rounded-xl border ${
-                      tributacaoSelecionada === t.value
-                        ? 'bg-[#00a86b] border-[#00a86b]'
-                        : 'bg-white/10 border-white/10'
-                    }`}
-                  >
-                    <Text className={`text-xs font-bold ${
-                      tributacaoSelecionada === t.value ? 'text-white' : 'text-white/50'
-                    }`}>
-                      {t.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-
-            <TouchableOpacity
-              onPress={handleSubmit(onSubmit)}
-              disabled={carregando}
-              className="bg-[#00a86b] rounded-xl py-4 items-center mt-4"
-              style={{ opacity: carregando ? 0.6 : 1 }}
-            >
-              <Text className="text-white font-black text-base">
-                {carregando ? 'Criando empresa...' : 'Concluir cadastro'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <PrimaryButton label="Concluir cadastro" onPress={handleSubmit(onSubmit)} loading={carregando} />
+    </AuthShell>
   )
 }

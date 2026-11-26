@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { createContext, useContext, useEffect, useState } from 'react'
-import { getEmpresas, type EmpresaResponse } from '../services/empresa'
+import { getEmpresas, updateEmpresa, type EmpresaPayload, type EmpresaResponse } from '../services/empresa'
 import { getCategorias, type CategoriaResponse } from '../services/lancamentos'
 import { salvarCategoriasOffline, salvarEmpresaOffline } from '../services/offlineCache'
 import { useAuth } from './AuthContext'
@@ -10,6 +10,7 @@ interface EmpresaContextType {
   categorias: CategoriaResponse[]
   loading: boolean
   refetchCategorias: () => Promise<void>
+  atualizarEmpresa: (dados: Partial<Omit<EmpresaPayload, 'cnpj'>>) => Promise<void>
 }
 
 const EmpresaContext = createContext<EmpresaContextType>({
@@ -17,6 +18,7 @@ const EmpresaContext = createContext<EmpresaContextType>({
   categorias: [],
   loading: true,
   refetchCategorias: async () => {},
+  atualizarEmpresa: async () => {},
 })
 
 export function EmpresaProvider({ children }: { children: React.ReactNode }) {
@@ -34,8 +36,20 @@ export function EmpresaProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  const atualizarEmpresa = async (dados: Partial<Omit<EmpresaPayload, 'cnpj'>>) => {
+    if (!empresa) return
+    const atualizada = await updateEmpresa(empresa.id, dados)
+    setEmpresa(atualizada)
+    salvarEmpresaOffline(atualizada).catch(() => {})
+  }
+
   useEffect(() => {
-    if (!user) return
+    // Ao sair da conta, não deixa a empresa anterior aparecer para o próximo login
+    if (!user) {
+      setEmpresa(null)
+      setCategorias([])
+      return
+    }
 
     Promise.all([getEmpresas(), getCategorias()])
       .then(([empresas, cats]) => {
@@ -53,7 +67,7 @@ export function EmpresaProvider({ children }: { children: React.ReactNode }) {
   }, [user])
 
   return (
-    <EmpresaContext.Provider value={{ empresa, categorias, loading, refetchCategorias }}>
+    <EmpresaContext.Provider value={{ empresa, categorias, loading, refetchCategorias, atualizarEmpresa }}>
       {children}
     </EmpresaContext.Provider>
   )

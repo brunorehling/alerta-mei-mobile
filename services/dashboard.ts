@@ -86,7 +86,7 @@ export interface DashboardResponse {
   projecaoFaturamento: ProjecaoFaturamento
 }
 
-export async function getDashboard(): Promise<DashboardResponse> {
-  const { data } = await api.get<DashboardResponse>('/dashboard')
+export async function getDashboard(empresaId: number): Promise<DashboardResponse> {
+  const { data } = await api.get<DashboardResponse>(`/dashboard?empresaId=${empresaId}`)
   return data
 }

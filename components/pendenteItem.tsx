@@ -1,11 +1,14 @@
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { FontSize, Palette, Radius, Spacing } from '../constants/theme';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { Font, FontSize, Spacing } from '../constants/theme';
+import { createThemedStyles } from '../hooks/use-app-theme';
 import { removerPendente, type LancamentoPendente } from '../services/LocalDB';
+import { fmt } from '../utils/format';
+import { Tag } from './am';
 
-const fmt = (val: number) =>
-  val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export default function PendenteItem({ item, ultimo }: { item: LancamentoPendente; ultimo?: boolean }) {
+  const s = useStyles();
+  const entrada = item.tipo === 'RECEITA';
 
-export default function PendenteItem({ item }: { item: LancamentoPendente }) {
   const confirmarExclusao = () => {
     Alert.alert('Excluir lançamento', 'Este lançamento ainda não foi enviado e será descartado.', [
       { text: 'Cancelar', style: 'cancel' },
@@ -13,39 +16,40 @@ export default function PendenteItem({ item }: { item: LancamentoPendente }) {
     ]);
   };
 
+  const hora = new Date(item.data).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
   return (
-    <View style={styles.card}>
-      <View style={styles.row}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.descricao}>{item.descricao || '(sem descrição)'}</Text>
-          <Text style={styles.meta}>
-            {new Date(item.data).toLocaleDateString('pt-BR')}
-            {item.categoriaNome ? ` · ${item.categoriaNome}` : ''} · {item.origem}
-          </Text>
-        </View>
-        <Text style={[styles.valor, { color: item.tipo === 'RECEITA' ? Palette.green : Palette.red }]}>
-          {item.tipo === 'RECEITA' ? '+' : '−'} {fmt(item.valor)}
+    <View style={[s.row, ultimo && s.ultimo]}>
+      <Tag origem={item.origem} />
+      <View style={s.info}>
+        <Text style={s.titulo} numberOfLines={1}>{item.descricao || '(sem descrição)'}</Text>
+        <Text style={item.ultimoErro ? s.erro : s.meta} numberOfLines={2}>
+          {item.ultimoErro ? item.ultimoErro : `${item.categoriaNome ? `${item.categoriaNome} · ` : ''}${hora}`}
         </Text>
       </View>
-      <View style={styles.row}>
-        <Text style={item.ultimoErro ? styles.erro : styles.badge}>
-          {item.ultimoErro ? `⚠ ${item.ultimoErro}` : 'Aguardando envio'}
-        </Text>
-        <TouchableOpacity onPress={confirmarExclusao} hitSlop={8}>
-          <Text style={styles.excluir}>Excluir</Text>
-        </TouchableOpacity>
+      <View style={s.lado}>
+        <Text style={[s.valor, entrada ? s.in : s.out]}>{entrada ? '+' : '−'} {fmt(item.valor)}</Text>
+        <Pressable onPress={confirmarExclusao} hitSlop={10} accessibilityRole="button">
+          <Text style={s.excluir}>Excluir</Text>
+        </Pressable>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  card: { borderRadius: Radius.button, paddingHorizontal: Spacing.row, paddingVertical: Spacing.md, gap: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: Palette.faint },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
-  descricao: { fontSize: FontSize.base, color: Palette.text },
-  meta: { fontSize: FontSize.label, color: Palette.faint, marginTop: 3 },
-  valor: { fontSize: FontSize.base, fontVariant: ['tabular-nums'] },
-  badge: { flex: 1, fontSize: FontSize.label, color: Palette.amber },
-  erro: { flex: 1, fontSize: FontSize.label, color: Palette.red },
-  excluir: { fontSize: FontSize.label, color: Palette.muted },
-});
+const useStyles = createThemedStyles(c => ({
+  row: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: 10, paddingHorizontal: 14,
+    borderTopWidth: 1, borderTopColor: c.amarelaLine,
+  },
+  ultimo: {},
+  info: { flex: 1, minWidth: 0 },
+  titulo: { fontFamily: Font.regular, fontSize: FontSize.base, color: c.text },
+  meta: { fontFamily: Font.regular, fontSize: FontSize.label, color: c.muted, marginTop: 2 },
+  erro: { fontFamily: Font.medium, fontSize: FontSize.label, color: c.vermelhaTxt, marginTop: 2 },
+  lado: { alignItems: 'flex-end', gap: 2 },
+  valor: { fontFamily: Font.bold, fontSize: FontSize.base, fontVariant: ['tabular-nums'] },
+  in: { color: c.verdeTxt },
+  out: { color: c.vermelhaTxt },
+  excluir: { fontFamily: Font.semibold, fontSize: FontSize.label, color: c.muted },
+}));

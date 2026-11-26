@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { api } from './api'
 import { limparDadosOffline } from './offlineCache'
 
+const USUARIO_KEY = 'usuario'
+
 interface LoginPayload {
   email: string
   senha: string
@@ -26,18 +28,23 @@ interface AuthResponse {
 export async function login(payload: LoginPayload): Promise<AuthResponse> {
   const { data } = await api.post<AuthResponse>('/auth/login', payload)
   await AsyncStorage.setItem('token', data.token)
+  await AsyncStorage.setItem(USUARIO_KEY, JSON.stringify(data.usuario))
   return data
 }
 
 export async function register(payload: RegisterPayload): Promise<AuthResponse> {
   const { data } = await api.post<AuthResponse>('/auth/register', payload)
-  console.log('Resposta do register:', JSON.stringify(data))
   await AsyncStorage.setItem('token', data.token)
   return data
 }
 
+// Remove só a sessão (token + usuário salvo), sem apagar os lançamentos offline
+export async function esquecerSessao() {
+  await AsyncStorage.multiRemove(['token', USUARIO_KEY])
+}
+
 export async function logout() {
-  await AsyncStorage.removeItem('token')
+  await esquecerSessao()
   await limparDadosOffline()
 }
 
@@ -47,10 +54,35 @@ export async function getToken() {
 
 export async function getMe() {
   const { data } = await api.get('/auth/me')
+  await AsyncStorage.setItem(USUARIO_KEY, JSON.stringify(data))
   return data
+}
+
+// Usuário salvo do último login/getMe, para abrir o app sem esperar o servidor
+export async function getUsuarioSalvo() {
+  try {
+    const salvo = await AsyncStorage.getItem(USUARIO_KEY)
+    return salvo ? JSON.parse(salvo) : null
+  } catch {
+    return null
+  }
 }
 
 export async function isAuthenticated() {
   const token = await AsyncStorage.getItem('token')
   return !!token
+}
+
+export async function forgotPassword(email: string): Promise<string> {
+  const { data } = await api.post<{ message: string }>('/auth/forgot-password', { email })
+  return data.message
+}
+
+export async function resetPassword(payload: {
+  token: string
+  novaSenha: string
+  confirmarNovaSenha: string
+}): Promise<string> {
+  const { data } = await api.post<{ message: string }>('/auth/reset-password', payload)
+  return data.message
 }
