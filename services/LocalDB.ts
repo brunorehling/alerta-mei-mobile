@@ -109,6 +109,14 @@ export function removerPendente(id: number) {
   notificar()
 }
 
+export function completarPendente(id: number, categoriaId: number, categoriaNome: string) {
+  getDb().runSync(
+    `UPDATE lancamentos_pendentes SET categoriaId = ?, categoriaNome = ?, ultimoErro = NULL WHERE id = ?`,
+    [categoriaId, categoriaNome, id]
+  )
+  notificar()
+}
+
 export function registrarErroPendente(id: number, erro: string) {
   getDb().runSync(`UPDATE lancamentos_pendentes SET ultimoErro = ? WHERE id = ?`, [erro, id])
   notificar()

@@ -10,7 +10,7 @@ export interface DadosLancamento {
   origem: 'PJ' | 'PF';
   valor: number;
   descricao: string;
-  categoria: CategoriaResponse;
+  categoria: CategoriaResponse | null;
 }
 
 interface LancamentoFormProps {
@@ -18,9 +18,10 @@ interface LancamentoFormProps {
   // Deve lançar erro para manter os dados preenchidos no formulário.
   onSalvar: (dados: DadosLancamento) => Promise<void>;
   onCancelar?: () => void;
+  categoriaDepois?: boolean;
 }
 
-export default function LancamentoForm({ categorias, onSalvar, onCancelar }: LancamentoFormProps) {
+export default function LancamentoForm({ categorias, onSalvar, onCancelar, categoriaDepois }: LancamentoFormProps) {
   const [tipo, setTipo] = useState<'RECEITA' | 'DESPESA'>('RECEITA');
   const [origem, setOrigem] = useState<'PJ' | 'PF'>('PJ');
   const [valor, setValor] = useState('');
@@ -44,16 +45,16 @@ export default function LancamentoForm({ categorias, onSalvar, onCancelar }: Lan
 
   const handleSalvar = async () => {
     const valorNum = parseFloat(valor.replace(/\./g, '').replace(',', '.'));
-    const categoria = categoriasFiltradas.find(cat => cat.id === categoriaId);
+    const categoria = categoriasFiltradas.find(cat => cat.id === categoriaId) ?? null;
 
-    if (!valorNum || valorNum <= 0 || !descricao || !categoria) {
-      Alert.alert('Atenção', 'Preencha valor, descrição e categoria.');
+    if (!valorNum || valorNum <= 0 || !descricao.trim() || (!categoriaDepois && !categoria)) {
+      Alert.alert('Atenção', categoriaDepois ? 'Preencha valor e descrição.' : 'Preencha valor, descrição e categoria.');
       return;
     }
 
     try {
       setSalvando(true);
-      await onSalvar({ tipo, origem, valor: valorNum, descricao, categoria });
+      await onSalvar({ tipo, origem, valor: valorNum, descricao: descricao.trim(), categoria });
       resetForm();
     } catch {
     } finally {
@@ -98,7 +99,9 @@ export default function LancamentoForm({ categorias, onSalvar, onCancelar }: Lan
       </View>
 
       <FieldLabel>Categoria</FieldLabel>
-      {categoriasFiltradas.length === 0 ? (
+      {categoriaDepois ? (
+        <Text style={s.semCategoria}>Você escolhe a categoria depois de entrar no app com internet.</Text>
+      ) : categoriasFiltradas.length === 0 ? (
         <Text style={s.semCategoria}>Nenhuma categoria para esse tipo. Crie uma em Ajustes › Categorias.</Text>
       ) : (
         <ChoiceChips

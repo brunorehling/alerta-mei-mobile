@@ -2,12 +2,14 @@ import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { Band, ErroCarga, Fab, LancamentoRow, Segmented, Sign } from '../../components/am';
+import CompletarPendenteModal from '../../components/completarPendenteModal';
 import LancamentoModal from '../../components/lancamentoModal';
 import PendenteItem from '../../components/pendenteItem';
 import { Font, FontSize, Radius, Spacing } from '../../constants/theme';
 import { useEmpresa } from '../../contexts/empresaContext';
 import { createThemedStyles, useColors } from '../../hooks/use-app-theme';
 import { usePendentes } from '../../hooks/use-pendentes';
+import type { LancamentoPendente } from '../../services/LocalDB';
 import { useLancamentosMudaram } from '../../services/eventos';
 import { getLancamentos, type LancamentoResponse } from '../../services/lancamentos';
 import { sincronizarPendentes } from '../../services/sincronizacao';
@@ -37,7 +39,7 @@ type FiltroTipo = 'todos' | 'RECEITA' | 'DESPESA'
 type FiltroOrigem = 'todos' | 'PJ' | 'PF'
 
 export default function Lancamentos() {
-  const { empresa } = useEmpresa()
+  const { empresa, categorias } = useEmpresa()
   const [lancamentos, setLancamentos] = useState<LancamentoResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [busca, setBusca] = useState('')
@@ -45,6 +47,7 @@ export default function Lancamentos() {
   const [filtroOrigem, setFiltroOrigem] = useState<FiltroOrigem>('todos')
   const [modalAberto, setModalAberto] = useState(false)
   const [enviando, setEnviando] = useState(false)
+  const [completando, setCompletando] = useState<LancamentoPendente | null>(null)
   const pendentes = usePendentes().filter(p => p.empresaId === null || p.empresaId === empresa?.id)
   const s = useStyles()
   const c = useColors()
@@ -77,10 +80,20 @@ export default function Lancamentos() {
     setEnviando(true)
     try {
       const { enviados } = await sincronizarPendentes(empresa.id)
-      if (enviados === 0) Alert.alert('Não enviado', 'Verifique sua conexão e tente novamente.')
+      const faltando = pendentes.filter(p => p.categoriaId === null).length
+      if (enviados === 0) {
+        Alert.alert('Não enviado', faltando > 0
+          ? 'Toque em Completar e escolha a categoria dos lançamentos feitos offline.'
+          : 'Verifique sua conexão e tente novamente.')
+      }
     } finally {
       setEnviando(false)
     }
+  }
+
+  const aoCompletar = () => {
+    setCompletando(null)
+    if (empresa) sincronizarPendentes(empresa.id).catch(() => {})
   }
 
   const filtrados = lancamentos.filter(l => {
@@ -142,7 +155,7 @@ export default function Lancamentos() {
               <Text style={s.pendentesAcao}>{enviando ? 'Enviando…' : 'Enviar agora'}</Text>
             </Pressable>
           </View>
-          {pendentes.map(p => <PendenteItem key={p.id} item={p} />)}
+          {pendentes.map(p => <PendenteItem key={p.id} item={p} onCompletar={() => setCompletando(p)} />)}
         </View>
       )}
 
@@ -201,6 +214,13 @@ export default function Lancamentos() {
       />
 
       <Fab label="Lançar" onPress={() => setModalAberto(true)} />
+
+      <CompletarPendenteModal
+        item={completando}
+        categorias={categorias}
+        onClose={() => setCompletando(null)}
+        onCompletado={aoCompletar}
+      />
 
       <LancamentoModal
         visible={modalAberto}

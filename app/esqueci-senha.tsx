@@ -11,7 +11,7 @@ import { createThemedStyles } from '../hooks/use-app-theme'
 import { forgotPassword } from '../services/auth'
 
 const schema = z.object({
-  email: z.string().email('Email inválido'),
+  email: z.string().trim().email('Email inválido'),
 })
 
 type EsqueciSenhaForm = z.infer<typeof schema>

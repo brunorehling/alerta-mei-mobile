@@ -6,6 +6,8 @@ import { Alert, View } from 'react-native'
 import { z } from 'zod'
 import { AuthShell, AuthTitle, ChoiceChips, Field, FieldLabel, PrimaryButton } from '../components/am'
 import { Spacing } from '../constants/theme'
+import { useEmpresa } from '../contexts/empresaContext'
+import { mensagemDeErro } from '../services/api'
 import { createEmpresa } from '../services/empresa'
 
 const schema = z.object({
@@ -32,15 +34,17 @@ export default function CadastroEmpresa() {
     defaultValues: { tipoTributacao: 'SERVICO' },
   })
   const [carregando, setCarregando] = useState(false)
+  const { refetchEmpresa } = useEmpresa()
   const tributacaoSelecionada = watch('tipoTributacao')
 
   const onSubmit = async (dados: EmpresaForm) => {
     try {
       setCarregando(true)
       await createEmpresa({ ...dados, tipo: 'MEI' })
+      await refetchEmpresa()
       router.replace('/(tabs)')
     } catch (err) {
-      Alert.alert('Erro', 'Não foi possível cadastrar a empresa. Tente novamente.')
+      Alert.alert('Erro', mensagemDeErro(err, 'Não foi possível cadastrar a empresa. Tente novamente.'))
     } finally {
       setCarregando(false)
     }

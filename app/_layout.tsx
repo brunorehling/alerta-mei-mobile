@@ -60,7 +60,7 @@ function NavigationContent() {
     const tela = segments[0];
     if (!temInternet) {
       tentouReautenticar.current = false;
-      if (!user && tela !== 'lancamentos-offline') router.replace('/lancamentos-offline');
+      if (tela !== 'lancamentos-offline') router.replace('/lancamentos-offline');
       return;
     }
 
@@ -108,7 +108,6 @@ function NavigationContent() {
         <Stack.Screen name="cadastro-empresa" options={{ headerShown: false }} />
         <Stack.Screen name="lancamentos-offline" options={{ headerShown: false }} />
         <Stack.Screen name="open-finance" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
       </Stack>
       <StatusBar style="auto" />
     </ThemeProvider>

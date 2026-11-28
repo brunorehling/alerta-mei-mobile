@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { Alert, Text, View } from 'react-native'
+import { useAuth } from '../contexts/AuthContext'
 import { z } from 'zod'
 import { AuthShell, AuthTitle, Field, PrimaryButton, TextButton } from '../components/am'
 import { Font, FontSize, Spacing } from '../constants/theme'
@@ -12,7 +13,7 @@ import { register as registerUser } from '../services/auth'
 
 const schema = z.object({
   nome: z.string().min(2, 'Nome obrigatório'),
-  email: z.string().email('Email inválido'),
+  email: z.string().trim().email('Email inválido'),
   senha: z.string().min(8, 'Mínimo 8 caracteres'),
   confirmarSenha: z.string(),
 }).refine(data => data.senha === data.confirmarSenha, {
@@ -27,12 +28,14 @@ export default function Cadastro() {
     resolver: zodResolver(schema),
   })
   const [carregando, setCarregando] = useState(false)
+  const { refetchUser } = useAuth()
   const s = useStyles()
 
   const onSubmit = async (dados: CadastroForm) => {
     try {
       setCarregando(true)
       await registerUser(dados)
+      await refetchUser()
       router.replace('/cadastro-empresa')
     } catch (err) {
       Alert.alert('Erro', mensagemDeErro(err, 'Não foi possível criar a conta. Tente novamente.'))

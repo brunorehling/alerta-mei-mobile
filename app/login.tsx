@@ -12,7 +12,7 @@ import { mensagemDeErro } from '../services/api'
 import { login } from '../services/auth'
 
 const schema = z.object({
-  email: z.string().email('Email inválido'),
+  email: z.string().trim().email('Email inválido'),
   senha: z.string().min(1, 'Digite sua senha'),
 })
 

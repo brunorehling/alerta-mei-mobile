@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-
 // AlertaMEI design tokens
 // Cores com função fixa: verde = entrada, vermelho = saída, azul = negócio (PJ)
 // e marca, lilás = pessoal (PF), amarelo = atenção.
@@ -127,45 +125,3 @@ export const Radius = {
 } as const;
 
 export const LIMITE_MEI = 81000;
-
-// Tokens do template Expo (usados por components/themed-*, collapsible e modal)
-
-export const Colors = {
-  light: {
-    text: LightColors.text,
-    background: LightColors.bg,
-    tint: LightColors.azul,
-    icon: LightColors.muted,
-    tabIconDefault: LightColors.muted,
-    tabIconSelected: LightColors.text,
-  },
-  dark: {
-    text: DarkColors.text,
-    background: DarkColors.bg,
-    tint: DarkColors.azulTxt,
-    icon: DarkColors.muted,
-    tabIconDefault: DarkColors.muted,
-    tabIconSelected: DarkColors.text,
-  },
-};
-
-export const Fonts = Platform.select({
-  ios: {
-    sans: 'system-ui',
-    serif: 'ui-serif',
-    rounded: 'ui-rounded',
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-  },
-});

@@ -14,6 +14,7 @@ import {
   type Tone,
 } from '../../components/am';
 import AssinaturaAviso from '../../components/assinaturaAviso';
+import PendentesAviso from '../../components/pendentesAviso';
 import { Font, FontSize, LIMITE_MEI, Spacing } from '../../constants/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useEmpresa } from '../../contexts/empresaContext';
@@ -89,6 +90,7 @@ export default function Dashboard() {
       <View style={s.screen}>
         <Band title={mesAtual} right={tituloBand} />
         <AssinaturaAviso />
+        <PendentesAviso />
         <ErroCarga onTentar={carregarDashboard} />
       </View>
     )
@@ -116,6 +118,7 @@ export default function Dashboard() {
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
       <Band title={mesAtual} right={tituloBand} />
       <AssinaturaAviso />
+      <PendentesAviso />
 
       <View style={s.hero}>
         <Text style={s.lbl}>{lucro >= 0 ? 'Sobrou no mês' : 'Faltou no mês'}</Text>

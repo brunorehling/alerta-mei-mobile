@@ -5,9 +5,10 @@ import { removerPendente, type LancamentoPendente } from '../services/LocalDB';
 import { fmt } from '../utils/format';
 import { Tag } from './am';
 
-export default function PendenteItem({ item, ultimo }: { item: LancamentoPendente; ultimo?: boolean }) {
+export default function PendenteItem({ item, ultimo, onCompletar }: { item: LancamentoPendente; ultimo?: boolean; onCompletar?: () => void }) {
   const s = useStyles();
   const entrada = item.tipo === 'RECEITA';
+  const semCategoria = item.categoriaId === null;
 
   const confirmarExclusao = () => {
     Alert.alert('Excluir lançamento', 'Este lançamento ainda não foi enviado e será descartado.', [
@@ -23,15 +24,28 @@ export default function PendenteItem({ item, ultimo }: { item: LancamentoPendent
       <Tag origem={item.origem} />
       <View style={s.info}>
         <Text style={s.titulo} numberOfLines={1}>{item.descricao || '(sem descrição)'}</Text>
-        <Text style={item.ultimoErro ? s.erro : s.meta} numberOfLines={2}>
-          {item.ultimoErro ? item.ultimoErro : `${item.categoriaNome ? `${item.categoriaNome} · ` : ''}${hora}`}
-        </Text>
+        {semCategoria ? (
+          <Text style={s.falta} numberOfLines={2}>
+            {onCompletar ? 'Falta escolher a categoria' : `Categoria depois de entrar · ${hora}`}
+          </Text>
+        ) : (
+          <Text style={item.ultimoErro ? s.erro : s.meta} numberOfLines={2}>
+            {item.ultimoErro ? item.ultimoErro : `${item.categoriaNome ? `${item.categoriaNome} · ` : ''}${hora}`}
+          </Text>
+        )}
       </View>
       <View style={s.lado}>
         <Text style={[s.valor, entrada ? s.in : s.out]}>{entrada ? '+' : '−'} {fmt(item.valor)}</Text>
-        <Pressable onPress={confirmarExclusao} hitSlop={10} accessibilityRole="button">
-          <Text style={s.excluir}>Excluir</Text>
-        </Pressable>
+        <View style={s.acoes}>
+          {semCategoria && onCompletar && (
+            <Pressable onPress={onCompletar} hitSlop={10} accessibilityRole="button">
+              <Text style={s.completar}>Completar</Text>
+            </Pressable>
+          )}
+          <Pressable onPress={confirmarExclusao} hitSlop={10} accessibilityRole="button">
+            <Text style={s.excluir}>Excluir</Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -52,4 +66,7 @@ const useStyles = createThemedStyles(c => ({
   in: { color: c.verdeTxt },
   out: { color: c.vermelhaTxt },
   excluir: { fontFamily: Font.semibold, fontSize: FontSize.label, color: c.muted },
+  acoes: { flexDirection: 'row', gap: Spacing.md },
+  completar: { fontFamily: Font.bold, fontSize: FontSize.label, color: c.text, textDecorationLine: 'underline' },
+  falta: { fontFamily: Font.medium, fontSize: FontSize.label, color: c.text2, marginTop: 2 },
 }));

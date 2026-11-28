@@ -20,7 +20,7 @@ export default function LancamentoModal({ visible, onClose, onSucesso }: Lancame
   if (!visible) return null;
 
   const handleSalvar = async ({ categoria, ...dados }: DadosLancamento) => {
-    if (!empresa) throw new Error('Empresa não carregada');
+    if (!empresa || !categoria) throw new Error('Empresa ou categoria não carregada');
 
     const lancamento = {
       ...dados,
