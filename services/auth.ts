@@ -86,3 +86,17 @@ export async function resetPassword(payload: {
   const { data } = await api.post<{ message: string }>('/auth/reset-password', payload)
   return data.message
 }
+
+/**
+ * Troca a senha de quem está logado. O servidor invalida os tokens antigos e devolve um novo,
+ * que já fica salvo aqui para a sessão continuar.
+ */
+export async function changePassword(payload: {
+  senhaAtual: string
+  novaSenha: string
+  confirmarNovaSenha: string
+}): Promise<string> {
+  const { data } = await api.post<AuthResponse & { message: string }>('/auth/change-password', payload)
+  await AsyncStorage.setItem('token', data.token)
+  return data.message
+}

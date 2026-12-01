@@ -105,6 +105,7 @@ function NavigationContent() {
         <Stack.Screen name="cadastro" options={{ headerShown: false }} />
         <Stack.Screen name="esqueci-senha" options={{ headerShown: false }} />
         <Stack.Screen name="recuperar-senha" options={{ headerShown: false }} />
+        <Stack.Screen name="trocar-senha" options={{ headerShown: false }} />
         <Stack.Screen name="cadastro-empresa" options={{ headerShown: false }} />
         <Stack.Screen name="lancamentos-offline" options={{ headerShown: false }} />
         <Stack.Screen name="open-finance" options={{ headerShown: false }} />

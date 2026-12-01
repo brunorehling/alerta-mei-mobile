@@ -40,3 +40,25 @@ export async function getAlertas(): Promise<AlertaResponse[]> {
 export async function marcarComoLido(id: number): Promise<void> {
   await api.patch(`/alertas/${id}/lido`)
 }
+
+export interface PreferenciasAlerta {
+  limiteMeiAtivo: boolean
+  limiteMeiPercentual: number
+  projecaoAtivo: boolean
+  dasAtivo: boolean
+  dasDiasAntes: number
+  despesaAltaAtivo: boolean
+  despesaAltaValor: number
+  saldoNegativoAtivo: boolean
+}
+
+export async function getPreferenciasAlerta(): Promise<PreferenciasAlerta> {
+  const { data } = await api.get<PreferenciasAlerta>('/alertas/preferencias')
+  return data
+}
+
+/** Envia só os campos que mudaram; o servidor devolve as preferências completas. */
+export async function updatePreferenciasAlerta(dados: Partial<PreferenciasAlerta>): Promise<PreferenciasAlerta> {
+  const { data } = await api.put<PreferenciasAlerta>('/alertas/preferencias', dados)
+  return data
+}
