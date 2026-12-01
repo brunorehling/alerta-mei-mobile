@@ -6,6 +6,7 @@ import LancamentoForm, { type DadosLancamento } from '../components/lancamentoFo
 import PendenteItem from '../components/pendenteItem'
 import { Font, FontSize, Radius, Spacing } from '../constants/theme'
 import { createThemedStyles } from '../hooks/use-app-theme'
+import { useAlturaTeclado } from '../hooks/use-teclado'
 import { usePendentes } from '../hooks/use-pendentes'
 import { salvarLancamentoLocal } from '../services/LocalDB'
 import { carregarDadosOffline } from '../services/offlineCache'
@@ -14,6 +15,8 @@ export default function LancamentosOffline() {
   const pendentes = usePendentes()
   const [empresaId, setEmpresaId] = useState<number | null>(null)
   const s = useStyles()
+  const teclado = useAlturaTeclado()
+  const extraAndroid = Platform.OS === 'android' ? teclado : 0
 
   useEffect(() => {
     carregarDadosOffline()
@@ -60,7 +63,7 @@ export default function LancamentosOffline() {
         keyExtractor={item => String(item.id)}
         ListHeaderComponent={cabecalho}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={s.lista}
+        contentContainerStyle={[s.lista, { paddingBottom: 40 + extraAndroid }]}
         ListFooterComponent={pendentes.length > 0 ? <View style={s.pendentesFim} /> : undefined}
         renderItem={({ item, index }) => (
           <View style={[s.pendenteWrap, index === 0 && s.pendenteTopo]}>

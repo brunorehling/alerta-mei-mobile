@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather'
-import { type ComponentProps, type ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -17,9 +17,16 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Font, FontSize, LetterSpacing, Radius, Spacing, type ThemeColors } from '../constants/theme'
 import { createThemedStyles, useColors } from '../hooks/use-app-theme'
+import { useAlturaTeclado } from '../hooks/use-teclado'
 import { fmt } from '../utils/format'
 
 type FeatherName = ComponentProps<typeof Feather>['name']
+
+/** Estado de "pressionado" sem usar style em função (que o NativeWind ignora). */
+function usePressionado() {
+  const [ativo, setAtivo] = useState(false)
+  return { ativo, on: () => setAtivo(true), off: () => setAtivo(false) }
+}
 
 export function Band({ title, right }: { title: string; right?: ReactNode }) {
   const s = useStyles()
@@ -213,12 +220,16 @@ export function PrimaryButton({
 }: { label: string; onPress: () => void; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle> }) {
   const s = useStyles()
   const c = useColors()
+  const pressed = usePressionado()
+  // Estilo em array, não em função: o NativeWind descarta style={({ pressed }) => …} e o botão some
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"
-      style={({ pressed }) => [s.primary, (disabled || loading) && { opacity: 0.4 }, pressed && { opacity: 0.85 }, style]}
+      onPressIn={pressed.on}
+      onPressOut={pressed.off}
+      style={[s.primary, (disabled || loading) && { opacity: 0.4 }, pressed.ativo && { opacity: 0.85 }, style]}
     >
       {loading ? <ActivityIndicator color={c.btnFg} /> : <Text style={s.primaryText}>{label}</Text>}
     </Pressable>
@@ -237,11 +248,14 @@ export function TextButton({ label, onPress, tone = 'azul' }: { label: string; o
 export function Fab({ label, onPress }: { label: string; onPress: () => void }) {
   const s = useStyles()
   const c = useColors()
+  const pressed = usePressionado()
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [s.fab, pressed && { transform: [{ scale: 0.96 }] }]}
+      onPressIn={pressed.on}
+      onPressOut={pressed.off}
+      style={[s.fab, pressed.ativo && { transform: [{ scale: 0.96 }] }]}
     >
       <Feather name="plus" size={20} color={c.btnFg} />
       <Text style={s.fabText}>{label}</Text>
@@ -329,10 +343,13 @@ export function LinesMark() {
 export function AuthShell({ children }: { children: ReactNode }) {
   const s = useStyles()
   const insets = useSafeAreaInsets()
+  // No Android (edge-to-edge) a janela não encolhe: soma a altura do teclado para dar para rolar até o botão
+  const teclado = useAlturaTeclado()
+  const extraAndroid = Platform.OS === 'android' ? teclado : 0
   return (
-    <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
-        contentContainerStyle={[s.authContent, { paddingTop: insets.top + 56, paddingBottom: insets.bottom + 32 }]}
+        contentContainerStyle={[s.authContent, { paddingTop: insets.top + 56, paddingBottom: insets.bottom + 32 + extraAndroid }]}
         keyboardShouldPersistTaps="handled"
       >
         {children}

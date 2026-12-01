@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View } from 'react-native';
+import { Alert, Modal, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Font, Radius, Spacing } from '../constants/theme';
 import { createThemedStyles } from '../hooks/use-app-theme';
+import { useAlturaTeclado } from '../hooks/use-teclado';
 import { createCategoria } from '../services/categorias';
 import { Field, FieldLabel, Halves, PrimaryButton, Segmented, TextButton } from './am';
 
@@ -17,6 +19,9 @@ export default function CategoriaModal({ visible, onClose, onSucesso }: Categori
   const [origem, setOrigem] = useState<'PJ' | 'PF' | 'AMBOS'>('AMBOS');
   const [salvando, setSalvando] = useState(false);
   const s = useStyles();
+  const teclado = useAlturaTeclado();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   const resetForm = () => {
     setNome('');
@@ -44,9 +49,10 @@ export default function CategoriaModal({ visible, onClose, onSucesso }: Categori
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={s.overlay}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View style={s.sheet}>
+      {/* O painel sobe junto com o teclado para o botão Salvar não ficar escondido */}
+      <View style={[s.overlay, { paddingBottom: teclado }]}>
+        <View>
+          <View style={[s.sheet, { maxHeight: height - teclado - insets.top - Spacing.lg }]}>
             <View style={s.handle} />
             <Text style={s.title}>Nova categoria</Text>
 
@@ -82,7 +88,7 @@ export default function CategoriaModal({ visible, onClose, onSucesso }: Categori
               </View>
             </ScrollView>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </View>
     </Modal>
   );
@@ -92,7 +98,7 @@ const useStyles = createThemedStyles(c => ({
   overlay: { flex: 1, backgroundColor: c.scrim, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: c.bg, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet,
-    paddingHorizontal: Spacing.screenX, paddingTop: 10, paddingBottom: Spacing.xl, maxHeight: '90%',
+    paddingHorizontal: Spacing.screenX, paddingTop: 10, paddingBottom: Spacing.xl,
   },
   handle: { width: 40, height: 5, backgroundColor: c.ruleStrong, borderRadius: 3, alignSelf: 'center', marginBottom: 14 },
   title: { fontFamily: Font.display, fontSize: 24, color: c.text, textTransform: 'uppercase', marginBottom: Spacing.lg },

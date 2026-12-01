@@ -1,7 +1,9 @@
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Font, Radius, Spacing } from '../constants/theme';
 import { useEmpresa } from '../contexts/empresaContext';
 import { createThemedStyles } from '../hooks/use-app-theme';
+import { useAlturaTeclado } from '../hooks/use-teclado';
 import { salvarLancamentoLocal } from '../services/LocalDB';
 import { createLancamento } from '../services/lancamentos';
 import { semConexao } from '../services/sincronizacao';
@@ -16,6 +18,9 @@ interface LancamentoModalProps {
 export default function LancamentoModal({ visible, onClose, onSucesso }: LancamentoModalProps) {
   const { empresa, categorias } = useEmpresa();
   const s = useStyles();
+  const teclado = useAlturaTeclado();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   if (!visible) return null;
 
@@ -45,17 +50,18 @@ export default function LancamentoModal({ visible, onClose, onSucesso }: Lancame
   };
 
   return (
-    <View style={s.overlay}>
+    // O painel sobe junto com o teclado para o botão Salvar não ficar escondido
+    <View style={[s.overlay, { paddingBottom: teclado }]}>
       <Pressable style={StyleFill} onPress={onClose} accessibilityLabel="Fechar" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ width: '100%' }}>
-        <View style={s.sheet}>
+      <View style={{ width: '100%' }}>
+        <View style={[s.sheet, { maxHeight: height - teclado - insets.top - Spacing.lg }]}>
           <View style={s.handle} />
           <Text style={s.title}>Novo lançamento</Text>
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <LancamentoForm categorias={categorias} onSalvar={handleSalvar} onCancelar={onClose} />
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </View>
   );
 }
@@ -66,7 +72,7 @@ const useStyles = createThemedStyles(c => ({
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, backgroundColor: c.scrim, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: c.bg, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet,
-    paddingHorizontal: Spacing.screenX, paddingTop: 10, paddingBottom: Spacing.xl, maxHeight: '90%', width: '100%',
+    paddingHorizontal: Spacing.screenX, paddingTop: 10, paddingBottom: Spacing.xl, width: '100%',
   },
   handle: { width: 40, height: 5, backgroundColor: c.ruleStrong, borderRadius: 3, alignSelf: 'center', marginBottom: 14 },
   title: { fontFamily: Font.display, fontSize: 24, color: c.text, textTransform: 'uppercase', marginBottom: Spacing.lg },

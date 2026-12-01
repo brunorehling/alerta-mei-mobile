@@ -11,6 +11,7 @@ import { useAssinatura } from '../../contexts/AssinaturaContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { useEmpresa } from '../../contexts/empresaContext'
 import { createThemedStyles, useColors } from '../../hooks/use-app-theme'
+import { useAlturaTeclado } from '../../hooks/use-teclado'
 import { getPreferenciasAlerta, updatePreferenciasAlerta, type PreferenciasAlerta } from '../../services/alertas'
 import { mensagemDeErro } from '../../services/api'
 import type { AssinaturaStatus } from '../../services/assinatura'
@@ -564,6 +565,7 @@ export default function Configuracoes() {
   const { empresa } = useEmpresa()
   const [aba, setAba] = useState<Aba>('empresa')
   const s = useStyles()
+  const teclado = useAlturaTeclado()
 
   const iniciais = (user?.nome ?? '')
     .split(' ')
@@ -593,7 +595,8 @@ export default function Configuracoes() {
       <ScrollView
         key={aba}
         style={s.screen}
-        contentContainerStyle={s.content}
+        // Espaço do teclado: sem ele o botão Salvar fica atrás do teclado
+        contentContainerStyle={[s.content, { paddingBottom: Spacing.xxl + teclado }]}
         keyboardShouldPersistTaps="handled"
       >
         {aba === 'empresa' && <AbaEmpresa />}
