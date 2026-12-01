@@ -7,25 +7,21 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://alerta-mei-backend.vercel.app"
-      }
+      "environment": "development"
     },
     "preview": {
       "distribution": "internal",
+      "environment": "preview",
       "android": {
         "buildType": "apk"
       },
       "env": {
-        "EAS_SKIP_AUTO_FINGERPRINT": "1",
-        "EXPO_PUBLIC_API_URL": "https://alerta-mei-backend.vercel.app"
+        "EAS_SKIP_AUTO_FINGERPRINT": "1"
       }
     },
     "production": {
       "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://alerta-mei-backend.vercel.app"
-      }
+      "environment": "production"
     }
   },
   "submit": {
