@@ -20,7 +20,7 @@ function TabIcon({ name, color, focused, marker }: { name: FeatherName; color: C
           backgroundColor: focused ? marker : 'transparent',
         }}
       />
-      <Feather size={22} name={name} color={color} />
+      <Feather size={22} name={name} color={color as string} />
     </View>
   );
 }

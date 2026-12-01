@@ -61,7 +61,7 @@ export default function LancamentosOffline() {
         ListHeaderComponent={cabecalho}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={s.lista}
-        ListFooterComponent={pendentes.length > 0 ? <View style={s.pendentesFim} /> : null}
+        ListFooterComponent={pendentes.length > 0 ? <View style={s.pendentesFim} /> : undefined}
         renderItem={({ item, index }) => (
           <View style={[s.pendenteWrap, index === 0 && s.pendenteTopo]}>
             <PendenteItem item={item} />

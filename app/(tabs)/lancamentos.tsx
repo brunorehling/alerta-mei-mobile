@@ -183,7 +183,7 @@ export default function Lancamentos() {
         ListHeaderComponent={cabecalho}
         contentContainerStyle={s.lista}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={!loading && !erro ? <Text style={s.vazio}>Nenhum lançamento com esses filtros.</Text> : null}
+        ListEmptyComponent={!loading && !erro ? <Text style={s.vazio}>Nenhum lançamento com esses filtros.</Text> : undefined}
         renderItem={({ item, index }) => {
           const k = chaveDia(item.data)
           const novoDia = index === 0 || chaveDia(filtrados[index - 1].data) !== k

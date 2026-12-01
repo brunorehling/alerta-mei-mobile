@@ -72,7 +72,7 @@ export default function Login() {
               secureTextEntry
               autoComplete="current-password"
               returnKeyType="go"
-              onSubmitEditing={handleSubmit(onSubmit)}
+              onSubmitEditing={() => handleSubmit(onSubmit)()}
               value={value}
               onChangeText={onChange}
               error={errors.senha?.message}
