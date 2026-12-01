@@ -16,7 +16,7 @@
         "foregroundImage": "./assets/images/icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.AlertaMeiMobile"
+      "package": "com.alertamei.app"
     },
     "plugins": [
       "expo-router",
