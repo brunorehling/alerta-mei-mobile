@@ -16,19 +16,19 @@ export default function AssinaturaAviso() {
   let tinta: string
   if (assinatura.readOnly) {
     texto = `${assinatura.status === 'CANCELED' ? 'Sua assinatura foi cancelada.' : 'Seu período de acesso terminou.'} Você pode consultar seus dados, mas não pode criar, editar ou excluir.`
-    fundo = c.vermelha
-    tinta = c.onColor
+    fundo = c.vermelhaSoft
+    tinta = c.text
   } else if (assinatura.showTrialEndingAlert) {
     const dias = assinatura.daysRemaining
     texto = dias === 0 ? 'Seu teste termina hoje.' : `Seu teste termina em ${dias} ${dias === 1 ? 'dia' : 'dias'}.`
-    fundo = c.amarela
-    tinta = c.onAmarela
+    fundo = c.amarelaSoft
+    tinta = c.text
   } else {
     return null
   }
 
   return (
-    <View style={[s.aviso, { backgroundColor: fundo }]}>
+    <View style={[s.aviso, { backgroundColor: fundo, borderBottomColor: c.rule }]}>
       <Text style={[s.texto, { color: tinta }]}>{texto}</Text>
       <Pressable onPress={assinar} hitSlop={10} accessibilityRole="button">
         <Text style={[s.acao, { color: tinta }]}>Assinar</Text>
@@ -45,7 +45,8 @@ const useStyles = createThemedStyles(() => ({
     gap: Spacing.md,
     paddingHorizontal: Spacing.screenX,
     paddingVertical: 10,
+    borderBottomWidth: 1,
   },
   texto: { flex: 1, fontFamily: Font.regular, fontSize: FontSize.small, lineHeight: 18 },
-  acao: { fontFamily: Font.bold, fontSize: FontSize.small },
+  acao: { fontFamily: Font.semibold, fontSize: FontSize.small, textDecorationLine: 'underline' },
 }))

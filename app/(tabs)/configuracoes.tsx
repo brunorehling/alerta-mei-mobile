@@ -203,6 +203,11 @@ function AbaEmpresa() {
         <Linha label="Tributação" valor={empresa ? TRIBUTACAO[empresa.tipoTributacao] ?? empresa.tipoTributacao : '—'} />
         <Linha label="Limite anual do MEI" valor={`R$ ${fmtInt(LIMITE_MEI)}`} />
         <Linha
+          label="DAS mensal"
+          valor="Gerar guia, marcar como pago e DAS complementar"
+          onPress={() => router.push('/das')}
+        />
+        <Linha
           label="Contas bancárias"
           valor="Conectar via Open Finance"
           onPress={() => router.push('/open-finance')}
@@ -337,7 +342,7 @@ function AlertaItem({
         <Switch
           value={ativo}
           onValueChange={onToggle}
-          trackColor={{ false: c.track, true: c.azul }}
+          trackColor={{ false: c.ruleStrong, true: c.text }}
           thumbColor={c.surface}
           accessibilityLabel={titulo}
         />
@@ -616,8 +621,8 @@ const useStyles = createThemedStyles(c => ({
     flexDirection: 'row', alignItems: 'center', gap: 14,
     paddingHorizontal: Spacing.screenX, paddingVertical: Spacing.lg, backgroundColor: c.surface,
   },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.azul, alignItems: 'center', justifyContent: 'center' },
-  avatarTexto: { fontFamily: Font.display, fontSize: 20, color: c.onColor },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.text, alignItems: 'center', justifyContent: 'center' },
+  avatarTexto: { fontFamily: Font.semibold, fontSize: 17, color: c.bg },
   perfilTextos: { flex: 1, minWidth: 0 },
   perfilNome: { fontFamily: Font.bold, fontSize: FontSize.xl, color: c.text },
   perfilSub: { fontFamily: Font.regular, fontSize: FontSize.small, color: c.muted, marginTop: 2, fontVariant: ['tabular-nums'] },
@@ -630,7 +635,7 @@ const useStyles = createThemedStyles(c => ({
     flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.xs,
     borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -1,
   },
-  abaOn: { borderBottomColor: c.azul },
+  abaOn: { borderBottomColor: c.text },
   abaTexto: { fontFamily: Font.regular, fontSize: FontSize.body, color: c.muted },
   abaTextoOn: { fontFamily: Font.semibold, color: c.text },
 

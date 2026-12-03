@@ -57,7 +57,7 @@ export default function LancamentosOffline() {
 
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <FlatList
         data={pendentes}
         keyExtractor={item => String(item.id)}

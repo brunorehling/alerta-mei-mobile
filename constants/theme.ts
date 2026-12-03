@@ -1,84 +1,89 @@
-// AlertaMEI design tokens
-// Cores com função fixa: verde = entrada, vermelho = saída, azul = negócio (PJ)
-// e marca, lilás = pessoal (PF), amarelo = atenção.
+// AlertaMEI design tokens: os mesmos do web (AlertaMei-frontend/src/index.css).
+// Papel (fundo) e tinta (texto); a cor fica só nos marcadores e nos números que importam.
+// Os nomes antigos foram mantidos para as telas não mudarem: azul = PJ, lilás = PF,
+// verde = entrada/ok, vermelha = perigo, amarela = atenção, acento = destaque (aba ativa, risco de 80%).
 
 export const LightColors = {
-  bg: '#F3F2EE',
-  surface: '#FFFFFF',
-  text: '#141414',
-  text2: '#3A3935',
-  muted: '#66645D',
-  faint: '#99968D',
-  rule: '#DCDAD3',
-  ruleStrong: '#BDBBB3',
-  track: '#E7E5DE',
+  bg: '#F3F0E8',          // papel
+  surface: '#FBFAF6',     // branco (blocos)
+  text: '#1A1915',        // tinta
+  text2: '#55514A',       // tinta-2
+  muted: '#85806F',       // tinta-3
+  faint: '#A39E8E',
+  rule: '#D9D4C7',        // linha
+  ruleStrong: '#B8B2A2',
+  track: '#EAE6DB',       // papel-2
 
-  azul: '#0455A1',
-  azulTxt: '#0455A1',
-  bandSub: '#D6E4F3',
-  verde: '#00875A',
-  verdeTxt: '#007A51',
-  verdeSoft: '#DDF1E8',
-  vermelha: '#E3342F',
-  vermelhaTxt: '#C4231F',
-  vermelhaSoft: '#FBE1DF',
-  amarela: '#FFCE00',
-  amarelaSoft: '#FFF4C2',
-  amarelaLine: '#E6C200',
-  lilas: '#8E3A8F',
+  azul: '#2B4C7E',        // pj
+  azulTxt: '#1A1915',     // links em tinta, como no web
+  bandSub: '#55514A',
+  verde: '#1F8A5B',       // receita
+  verdeTxt: '#17603F',    // ok-texto
+  verdeSoft: '#DDEEE4',   // ok-fundo
+  vermelha: '#A23B2A',    // perigo
+  vermelhaTxt: '#A23B2A',
+  vermelhaSoft: '#F1E1DC',
+  amarela: '#9A5B00',     // atenção
+  amarelaSoft: '#F3E7CF',
+  amarelaLine: '#D9C08F',
+  lilas: '#7A4E8C',       // pf
+  despesa: '#C2410C',
+  acento: '#C2410C',
 
-  btnBg: '#141414',
-  btnFg: '#FFFFFF',
+  btnBg: '#1A1915',
+  btnFg: '#F3F0E8',
   onColor: '#FFFFFF',
-  onAmarela: '#141414',
-  scrim: 'rgba(20,20,20,0.45)',
+  onAmarela: '#FFFFFF',
+  scrim: 'rgba(26,25,21,0.35)',
   statusBar: 'dark' as 'dark' | 'light',
 };
 
 export type ThemeColors = typeof LightColors;
 
 export const DarkColors: ThemeColors = {
-  bg: '#111215',
-  surface: '#1B1C20',
-  text: '#F2F1ED',
-  text2: '#CFCDC6',
-  muted: '#9C9A92',
-  faint: '#6F6D67',
-  rule: '#2B2C31',
-  ruleStrong: '#45464C',
-  track: '#2A2B31',
+  bg: '#09090b',
+  surface: '#1E2029',
+  text: '#f4f4f5',
+  text2: '#a1a1aa',
+  muted: '#71717a',
+  faint: '#5b5b63',
+  rule: '#27272a',
+  ruleStrong: '#3f3f46',
+  track: '#18181b',
 
-  azul: '#0A5CB3',
-  azulTxt: '#6AAEF5',
-  bandSub: '#BFD6F0',
-  verde: '#12A472',
-  verdeTxt: '#3DD39B',
-  verdeSoft: '#12302A',
-  vermelha: '#F0443D',
-  vermelhaTxt: '#FF7A72',
-  vermelhaSoft: '#3A1A19',
-  amarela: '#FFCE00',
-  amarelaSoft: '#3B3210',
-  amarelaLine: '#6B5A12',
-  lilas: '#A64FA7',
+  azul: '#38bdf8',
+  azulTxt: '#f4f4f5',
+  bandSub: '#a1a1aa',
+  verde: '#34d399',
+  verdeTxt: '#6ee7b7',
+  verdeSoft: 'rgba(16,185,129,0.12)',
+  vermelha: '#f87171',
+  vermelhaTxt: '#f87171',
+  vermelhaSoft: 'rgba(239,68,68,0.12)',
+  amarela: '#fcd34d',
+  amarelaSoft: 'rgba(245,158,11,0.12)',
+  amarelaLine: 'rgba(245,158,11,0.35)',
+  lilas: '#a78bfa',
+  despesa: '#fb923c',
+  acento: '#fbbf24',
 
-  btnBg: '#F2F1ED',
-  btnFg: '#111215',
-  onColor: '#FFFFFF',
-  onAmarela: '#141414',
+  btnBg: '#f4f4f5',
+  btnFg: '#09090b',
+  onColor: '#09090b',
+  onAmarela: '#09090b',
   scrim: 'rgba(0,0,0,0.6)',
   statusBar: 'light',
 };
 
-// Archivo para texto e Archivo Narrow (condensada) para números grandes e rótulos de placa.
+// Archivo, sem a versão condensada: títulos em peso 600 e sem caixa alta, como no web.
 // Carregadas em app/_layout.tsx com useFonts.
 export const Font = {
   regular: 'Archivo_400Regular',
   medium: 'Archivo_500Medium',
   semibold: 'Archivo_600SemiBold',
   bold: 'Archivo_700Bold',
-  display: 'ArchivoNarrow_700Bold',
-  displayMedium: 'ArchivoNarrow_600SemiBold',
+  display: 'Archivo_600SemiBold',
+  displayMedium: 'Archivo_500Medium',
 } as const;
 
 export const Spacing = {
@@ -110,17 +115,17 @@ export const FontSize = {
 } as const;
 
 export const LetterSpacing = {
-  sign: 0.4,
+  sign: 1,
   hero: -1.2,
 } as const;
 
 export const Radius = {
-  tag: 3,
+  tag: 2,
   bar: 7,
   input: 10,
-  button: 12,
+  button: 4,
   sheet: 18,
-  pill: 18,
+  pill: 4,
   full: 999,
 } as const;
 

@@ -8,6 +8,8 @@ import { ArchivoNarrow_600SemiBold, ArchivoNarrow_700Bold } from '@expo-google-f
 import NetInfo from '@react-native-community/netinfo';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
+import { NavigationBar } from 'expo-navigation-bar';
 import { Stack, router, useSegments } from 'expo-router';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
@@ -34,7 +36,7 @@ const navTheme = (dark: boolean) => {
   const c = dark ? DarkColors : LightColors;
   return {
     ...base,
-    colors: { ...base.colors, primary: c.azul, background: c.bg, card: c.surface, text: c.text, border: c.rule },
+    colors: { ...base.colors, primary: c.text, background: c.bg, card: c.surface, text: c.text, border: c.rule },
   };
 };
 
@@ -47,6 +49,12 @@ function NavigationContent() {
   const segments = useSegments();
   const [temInternet, setTemInternet] = useState<boolean | null>(null);
   const tentouReautenticar = useRef(false);
+
+  // Fundo da janela nativa: é ele que aparece atrás da barra de botões do Android
+  // (sem o contraste do sistema). Sem isso fica branco, mesmo no tema escuro.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colorScheme === 'dark' ? DarkColors.bg : LightColors.bg).catch(() => {});
+  }, [colorScheme]);
 
   useEffect(() => {
     return NetInfo.addEventListener(state => {
@@ -109,8 +117,11 @@ function NavigationContent() {
         <Stack.Screen name="cadastro-empresa" options={{ headerShown: false }} />
         <Stack.Screen name="lancamentos-offline" options={{ headerShown: false }} />
         <Stack.Screen name="open-finance" options={{ headerShown: false }} />
+        <Stack.Screen name="das" options={{ headerShown: false }} />
       </Stack>
       <StatusBar style="auto" />
+      {/* Barra de botões do Android escondida: aparece ao puxar a borda de baixo e some sozinha */}
+      <NavigationBar hidden style="auto" />
     </ThemeProvider>
   );
 }

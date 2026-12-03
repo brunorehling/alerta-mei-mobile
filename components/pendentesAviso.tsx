@@ -36,8 +36,10 @@ const useStyles = createThemedStyles(c => ({
     gap: Spacing.md,
     paddingHorizontal: Spacing.screenX,
     paddingVertical: 10,
-    backgroundColor: c.amarela,
+    backgroundColor: c.amarelaSoft,
+    borderBottomWidth: 1,
+    borderBottomColor: c.rule,
   },
-  texto: { flex: 1, fontFamily: Font.regular, fontSize: FontSize.small, lineHeight: 18, color: c.onAmarela },
-  acao: { fontFamily: Font.bold, fontSize: FontSize.small, color: c.onAmarela },
+  texto: { flex: 1, fontFamily: Font.regular, fontSize: FontSize.small, lineHeight: 18, color: c.text },
+  acao: { fontFamily: Font.semibold, fontSize: FontSize.small, color: c.text, textDecorationLine: 'underline' },
 }))

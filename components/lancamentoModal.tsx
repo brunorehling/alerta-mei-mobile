@@ -75,5 +75,5 @@ const useStyles = createThemedStyles(c => ({
     paddingHorizontal: Spacing.screenX, paddingTop: 10, paddingBottom: Spacing.xl, width: '100%',
   },
   handle: { width: 40, height: 5, backgroundColor: c.ruleStrong, borderRadius: 3, alignSelf: 'center', marginBottom: 14 },
-  title: { fontFamily: Font.display, fontSize: 24, color: c.text, textTransform: 'uppercase', marginBottom: Spacing.lg },
+  title: { fontFamily: Font.semibold, fontSize: 22, letterSpacing: -0.5, color: c.text, marginBottom: Spacing.lg },
 }));

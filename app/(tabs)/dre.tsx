@@ -185,7 +185,7 @@ export default function DRE() {
                   s.compFill,
                   {
                     width: `${(Math.abs(m.valor) / maiorComparacao) * 100}%`,
-                    backgroundColor: m.valor < 0 ? c.vermelha : m.atual ? c.azul : c.ruleStrong,
+                    backgroundColor: m.valor < 0 ? c.vermelha : m.atual ? c.text2 : c.ruleStrong,
                   },
                 ]}
               />
@@ -231,7 +231,7 @@ const useStyles = createThemedStyles(c => ({
   barra: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 32, paddingHorizontal: Spacing.screenX },
   barraNome: { width: 100, fontFamily: Font.regular, fontSize: FontSize.small, color: c.text2 },
   barraTrack: { flex: 1, height: 10, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' },
-  barraFill: { height: '100%', borderRadius: 2, backgroundColor: c.vermelha },
+  barraFill: { height: '100%', borderRadius: 1, backgroundColor: c.text2 },
   barraPct: { width: 40, textAlign: 'right', fontFamily: Font.bold, fontSize: FontSize.small, color: c.text, fontVariant: ['tabular-nums'] },
 
   comp: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 36, paddingHorizontal: Spacing.screenX },

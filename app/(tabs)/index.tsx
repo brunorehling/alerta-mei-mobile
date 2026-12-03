@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import {
   Band,
   ErroCarga,
@@ -19,10 +20,11 @@ import { Font, FontSize, LIMITE_MEI, Spacing } from '../../constants/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useEmpresa } from '../../contexts/empresaContext';
 import { createThemedStyles, useColors } from '../../hooks/use-app-theme';
-import { useLancamentosMudaram } from '../../services/eventos';
+import { getDas, type DasResumo } from '../../services/das';
+import { useDasMudou, useLancamentosMudaram } from '../../services/eventos';
 import { getDashboard, type DashboardResponse } from '../../services/dashboard';
 import { getInsightsIA } from '../../services/insights';
-import { dataCurta, fmt, fmtInt, fmtPct, MESES } from '../../utils/format';
+import { brl, competenciaPorExtenso, dataCurta, dataPura, fmt, fmtInt, fmtPct, MESES, prazoDas } from '../../utils/format';
 
 const TONS_INSIGHT: Tone[] = ['azul', 'verde', 'amarela', 'lilas']
 
@@ -51,6 +53,18 @@ export default function Dashboard() {
 
   useEffect(carregarDashboard, [empresa])
   useLancamentosMudaram(carregarDashboard)
+
+  // Próximo DAS vem da API do DAS; se ela falhar, o card usa o DAS estimado do dashboard
+  const [das, setDas] = useState<DasResumo | null>(null)
+  const carregarDas = () => {
+    if (!empresa) return
+    getDas(empresa.id)
+      .then(setDas)
+      .catch(() => setDas(null))
+  }
+  useEffect(carregarDas, [empresa])
+  useLancamentosMudaram(carregarDas)
+  useDasMudou(carregarDas)
 
   const carregarInsights = () => {
     if (!empresa) return
@@ -106,7 +120,6 @@ export default function Dashboard() {
   const pctProjecao = (projecaoAnual / LIMITE_MEI) * 100
   const restante = Math.max(LIMITE_MEI - faturadoAno, 0)
 
-  const corLimite = pctFaturado >= 80 ? c.vermelha : pctFaturado >= 50 ? c.amarela : c.verde
   const estadoLimite: { tone: Tone; label: string } =
     pctProjecao >= 100 ? { tone: 'vermelha', label: 'Vai estourar' }
       : pctProjecao >= 80 || pctFaturado >= 80 ? { tone: 'amarela', label: 'Atenção' }
@@ -125,7 +138,7 @@ export default function Dashboard() {
         <Money valor={lucro} color={lucro < 0 ? c.vermelhaTxt : undefined} />
         <View style={s.flow}>
           <Text style={s.flowItem}><Text style={{ color: c.verde }}>● </Text>Entrou {fmt(totalReceitas)}</Text>
-          <Text style={s.flowItem}><Text style={{ color: c.vermelha }}>● </Text>Saiu {fmt(totalDespesas)}</Text>
+          <Text style={s.flowItem}><Text style={{ color: c.despesa }}>● </Text>Saiu {fmt(totalDespesas)}</Text>
         </View>
       </View>
 
@@ -144,9 +157,10 @@ export default function Dashboard() {
           accessibilityValue={{ min: 0, max: 100, now: Math.round(pctFaturado) }}
         >
           {pctProjecao > pctFaturado && (
-            <View style={[s.trackFill, { width: `${Math.min(pctProjecao, 100)}%`, backgroundColor: corLimite, opacity: 0.28 }]} />
+            <View style={[s.trackFill, { width: `${Math.min(pctProjecao, 100)}%`, backgroundColor: c.muted, opacity: 0.35 }]} />
           )}
-          <View style={[s.trackFill, { width: `${Math.min(pctFaturado, 100)}%`, backgroundColor: corLimite }]} />
+          <View style={[s.trackFill, { width: `${Math.min(pctFaturado, 100)}%`, backgroundColor: c.text2 }]} />
+          <View style={s.marco80} />
         </View>
         <View style={s.marcas}>
           <Text style={s.marca}>R$ 0</Text>
@@ -172,6 +186,8 @@ export default function Dashboard() {
           </View>
         )}
       </View>
+
+      <CardDas das={das} dasEstimado={dashboard.dasEstimado?.dasEstimado ?? null} />
 
       <View style={s.sec}>
         <SectionHeader
@@ -229,6 +245,64 @@ export default function Dashboard() {
   )
 }
 
+function CardDas({ das, dasEstimado }: { das: DasResumo | null; dasEstimado: number | null }) {
+  const s = useStyles()
+  const c = useColors()
+  const proximo = das?.proximo ?? null
+  const atrasados = das?.atrasados ?? 0
+
+  let titulo: string
+  let detalhe: string
+  let valor: number | null
+  let chip: { tone: Tone; label: string } | null = null
+
+  if (!das) {
+    // Fallback: a rota do DAS ainda carregando ou fora do ar
+    titulo = 'DAS do mês'
+    detalhe = 'Valor estimado. Toque para ver vencimento e gerar a guia.'
+    valor = dasEstimado
+  } else if (proximo) {
+    titulo = `DAS de ${competenciaPorExtenso(proximo.competencia, false)}`
+    detalhe = `Vence em ${dataPura(proximo.vencimento)}${proximo.diasParaVencimento !== null ? ` · ${prazoDas(proximo.diasParaVencimento)}` : ''}`
+    valor = proximo.valorEstimado
+    chip = { tone: 'azul', label: 'Em aberto' }
+  } else {
+    titulo = 'DAS em dia'
+    detalhe = 'Nenhum DAS em aberto agora.'
+    valor = null
+    chip = { tone: 'verde', label: 'Pago' }
+  }
+  if (atrasados > 0) chip = { tone: 'vermelha', label: atrasados === 1 ? '1 em atraso' : `${atrasados} em atraso` }
+
+  return (
+    <Pressable
+      onPress={() => router.push('/das')}
+      accessibilityRole="button"
+      accessibilityLabel={`Próximo DAS. ${titulo}. ${detalhe}`}
+      android_ripple={{ color: c.track }}
+      style={s.das}
+    >
+      <View style={s.dasTopo}>
+        <Sign>Próximo DAS</Sign>
+        {chip ? <StateChip tone={chip.tone} label={chip.label} /> : null}
+      </View>
+      <View style={s.dasCorpo}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.dasTitulo}>{titulo}</Text>
+          <Text style={s.dasDetalhe}>{detalhe}</Text>
+        </View>
+        {valor !== null && (
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={s.dasValor}>{brl(valor)}</Text>
+            <Text style={s.dasEstimado}>estimado</Text>
+          </View>
+        )}
+        <Feather name="chevron-right" size={18} color={c.faint} />
+      </View>
+    </Pressable>
+  )
+}
+
 const useStyles = createThemedStyles(c => ({
   screen: { flex: 1, backgroundColor: c.bg },
   content: { paddingBottom: Spacing.xxl },
@@ -245,8 +319,9 @@ const useStyles = createThemedStyles(c => ({
   limiteTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 12 },
   pct: { fontFamily: Font.display, fontSize: FontSize.stat, lineHeight: 36, color: c.text, fontVariant: ['tabular-nums'] },
   pctSimbolo: { fontSize: 18 },
-  track: { height: 14, borderRadius: 7, backgroundColor: c.track, overflow: 'hidden' },
-  trackFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 7 },
+  track: { height: 8, borderRadius: 4, backgroundColor: c.track },
+  trackFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4 },
+  marco80: { position: 'absolute', left: '80%', top: -4, bottom: -4, width: 1, backgroundColor: c.acento },
   marcas: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   marca: { fontFamily: Font.regular, fontSize: FontSize.caption, color: c.faint },
   limiteRodape: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginTop: 12 },
@@ -257,6 +332,17 @@ const useStyles = createThemedStyles(c => ({
     borderTopWidth: 1, borderTopColor: c.rule,
   },
   projecaoTexto: { flex: 1, fontFamily: Font.regular, fontSize: FontSize.small, lineHeight: 18, color: c.text2 },
+
+  das: {
+    marginTop: Spacing.lg, backgroundColor: c.surface, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.rule,
+    paddingHorizontal: Spacing.screenX, paddingVertical: 14,
+  },
+  dasTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.sm },
+  dasCorpo: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  dasTitulo: { fontFamily: Font.bold, fontSize: FontSize.base, color: c.text },
+  dasDetalhe: { fontFamily: Font.regular, fontSize: FontSize.small, color: c.text2, marginTop: 2, fontVariant: ['tabular-nums'] },
+  dasValor: { fontFamily: Font.display, fontSize: FontSize.xl, color: c.text, fontVariant: ['tabular-nums'] },
+  dasEstimado: { fontFamily: Font.regular, fontSize: FontSize.caption, color: c.muted },
 
   sec: { marginTop: Spacing.section },
   carregando: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingHorizontal: Spacing.screenX, paddingVertical: Spacing.row },

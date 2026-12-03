@@ -1,6 +1,7 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Band, BandAction, ErroCarga, Segmented, Skeleton, Station, type Tone } from '../../components/am';
+import { Band, BandAction, ErroCarga, Skeleton, Station, type Tone } from '../../components/am';
 import { Font, FontSize, Spacing } from '../../constants/theme';
 import { createThemedStyles } from '../../hooks/use-app-theme';
 import { getAlertas, marcarComoLido as marcarComoLidoApi, type AlertaResponse } from '../../services/alertas';
@@ -13,16 +14,24 @@ const status: Record<string, { tone: Tone; rotulo: string }> = {
 }
 
 const getStatus = (tipo: string) => {
-  if (tipo === 'CRITICO') return status.critico
-  if (tipo === 'AVISO' || tipo === 'DAS') return status.aviso
+  if (tipo === 'CRITICO' || tipo === 'DESENQUADRAMENTO_MEI') return status.critico
+  if (tipo === 'AVISO' || tipo === 'DAS' || tipo === 'DAS_COMPLEMENTAR') return status.aviso
   if (tipo === 'LIMITE') return status.ok
   return status.info
 }
 
+// Tipos com título legível; os demais aparecem como vêm da API
+const TITULOS: Record<string, string> = {
+  DAS_COMPLEMENTAR: 'DAS complementar',
+  DESENQUADRAMENTO_MEI: 'Desenquadramento do MEI',
+}
+
+/** Alertas que levam para a tela do DAS. */
+const TIPOS_DAS = new Set(['DAS', 'DAS_COMPLEMENTAR', 'DESENQUADRAMENTO_MEI'])
+
 export default function Alertas() {
   const [alertas, setAlertas] = useState<AlertaResponse[]>([])
   const [loading, setLoading] = useState(true)
-  const [filtro, setFiltro] = useState<'todos' | 'nao_lidos'>('todos')
   const s = useStyles()
 
   const [erro, setErro] = useState(false)
@@ -30,8 +39,9 @@ export default function Alertas() {
   const carregarAlertas = () => {
     setLoading(true)
     setErro(false)
+    // Só os não lidos: marcar como lido tira o alerta da lista
     getAlertas()
-      .then(setAlertas)
+      .then(lista => setAlertas(lista.filter(a => !a.lido)))
       .catch(() => setErro(true))
       .finally(() => setLoading(false))
   }
@@ -40,11 +50,8 @@ export default function Alertas() {
     carregarAlertas()
   }, [])
 
-  const filtrados = alertas.filter(a => filtro === 'todos' || !a.lido)
-  const naoLidos = alertas.filter(a => !a.lido).length
-
   const marcarLido = async (id: number) => {
-    setAlertas(prev => prev.map(a => a.id === id ? { ...a, lido: true } : a))
+    setAlertas(prev => prev.filter(a => a.id !== id))
     try {
       await marcarComoLidoApi(id)
     } catch {
@@ -53,10 +60,10 @@ export default function Alertas() {
   }
 
   const marcarTodosLidos = async () => {
-    const idsNaoLidos = alertas.filter(a => !a.lido).map(a => a.id)
-    setAlertas(prev => prev.map(a => ({ ...a, lido: true })))
+    const ids = alertas.map(a => a.id)
+    setAlertas([])
     try {
-      await Promise.all(idsNaoLidos.map(id => marcarComoLidoApi(id)))
+      await Promise.all(ids.map(id => marcarComoLidoApi(id)))
     } catch {
       carregarAlertas()
     }
@@ -70,7 +77,6 @@ export default function Alertas() {
       <View style={s.screen}>
         <Band title="Alertas" />
         <View style={{ padding: Spacing.screenX, gap: Spacing.lg }}>
-          <Skeleton w={180} h={34} />
           {[1, 2, 3].map(i => <Skeleton key={i} h={72} />)}
         </View>
       </View>
@@ -91,30 +97,18 @@ export default function Alertas() {
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
       <Band
         title="Alertas"
-        right={naoLidos > 0 ? <BandAction label="Marcar todos como lidos" onPress={marcarTodosLidos} /> : 'Tudo em dia'}
+        right={alertas.length > 0 ? <BandAction label="Marcar todos como lidos" onPress={marcarTodosLidos} /> : 'Tudo em dia'}
       />
 
-      <Segmented
-        style={s.filtro}
-        value={filtro}
-        onChange={setFiltro}
-        options={[
-          { label: 'Todos', value: 'todos' },
-          { label: naoLidos > 0 ? `Não lidos (${naoLidos})` : 'Não lidos', value: 'nao_lidos' },
-        ]}
-      />
-
-      {filtrados.length === 0 ? (
-        <Text style={s.vazio}>
-          {filtro === 'nao_lidos' ? 'Tudo em dia. Nenhum alerta não lido.' : 'Nenhum alerta por enquanto.'}
-        </Text>
+      {alertas.length === 0 ? (
+        <Text style={s.vazio}>Tudo em dia. Nenhum alerta novo.</Text>
       ) : (
-        filtrados.map((alerta, i) => {
+        alertas.map((alerta, i) => {
           const st = getStatus(alerta.tipo)
           return (
             <View
               key={alerta.id}
-              style={[s.alerta, i === filtrados.length - 1 && s.alertaUltimo, alerta.lido && s.lido]}
+              style={[s.alerta, i === alertas.length - 1 && s.alertaUltimo]}
             >
               <View style={{ marginTop: 2 }}>
                 <Station tone={st.tone} size={16} />
@@ -122,15 +116,20 @@ export default function Alertas() {
               <View style={s.corpo}>
                 <Text style={s.rotulo}>{st.rotulo}</Text>
                 <View style={s.tituloLinha}>
-                  <Text style={s.titulo}>{alerta.tipo}</Text>
+                  <Text style={s.titulo}>{TITULOS[alerta.tipo] ?? alerta.tipo}</Text>
                   <Text style={s.data}>{formatarData(alerta.data_alerta)}</Text>
                 </View>
                 <Text style={s.mensagem}>{alerta.mensagem}</Text>
-                {!alerta.lido && (
+                <View style={s.acoes}>
+                  {TIPOS_DAS.has(alerta.tipo) && (
+                    <Pressable onPress={() => router.push('/das')} hitSlop={10} style={s.marcar} accessibilityRole="button">
+                      <Text style={s.marcarTexto}>Ver DAS</Text>
+                    </Pressable>
+                  )}
                   <Pressable onPress={() => marcarLido(alerta.id)} hitSlop={10} style={s.marcar} accessibilityRole="button">
                     <Text style={s.marcarTexto}>Marcar como lido</Text>
                   </Pressable>
-                )}
+                </View>
               </View>
             </View>
           )
@@ -143,7 +142,6 @@ export default function Alertas() {
 const useStyles = createThemedStyles(c => ({
   screen: { flex: 1, backgroundColor: c.bg },
   content: { paddingBottom: Spacing.xxl },
-  filtro: { marginHorizontal: Spacing.screenX, marginTop: 14, marginBottom: Spacing.sm },
   vazio: { fontFamily: Font.regular, fontSize: FontSize.body, color: c.muted, textAlign: 'center', paddingVertical: 48 },
 
   alerta: {
@@ -151,13 +149,13 @@ const useStyles = createThemedStyles(c => ({
     borderBottomWidth: 1, borderBottomColor: c.rule,
   },
   alertaUltimo: { borderBottomWidth: 0 },
-  lido: { opacity: 0.5 },
   corpo: { flex: 1 },
-  rotulo: { fontFamily: Font.display, fontSize: 11, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 },
+  rotulo: { fontFamily: Font.semibold, fontSize: 11, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 },
   tituloLinha: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.sm },
   titulo: { flex: 1, fontFamily: Font.bold, fontSize: FontSize.base, color: c.text },
   data: { fontFamily: Font.regular, fontSize: FontSize.label, color: c.muted },
   mensagem: { fontFamily: Font.regular, fontSize: FontSize.body, lineHeight: 20, color: c.text2, marginTop: 4 },
+  acoes: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.xl },
   marcar: { alignSelf: 'flex-start', marginTop: Spacing.sm, minHeight: 32, justifyContent: 'center' },
   marcarTexto: { fontFamily: Font.bold, fontSize: FontSize.small, color: c.azulTxt },
 }))

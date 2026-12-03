@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { type ComponentProps } from 'react';
 import { View, type ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { Font, FontSize } from '@/constants/theme';
@@ -27,24 +28,28 @@ function TabIcon({ name, color, focused, marker }: { name: FeatherName; color: C
 
 export default function TabLayout() {
   const c = useColors();
+  // Altura explícita: o paddingTop somado à altura padrão empurrava os rótulos para baixo da barra do Android
+  const insets = useSafeAreaInsets();
   const icon = (name: FeatherName) =>
     function IconeDaAba({ color, focused }: { color: ColorValue; focused: boolean }) {
-      return <TabIcon name={name} color={color} focused={focused} marker={c.azul} />;
+      return <TabIcon name={name} color={color} focused={focused} marker={c.acento} />;
     };
 
   return (
     <>
-      {/* As telas de abas começam na faixa azul, então os ícones da barra de status são claros. */}
-      <StatusBar style="light" />
+      {/* Cabeçalho sobre o fundo da tela: os ícones da barra de status seguem o tema */}
+      <StatusBar style="auto" />
       <Tabs
         screenOptions={{
           tabBarActiveTintColor: c.text,
           tabBarInactiveTintColor: c.muted,
           tabBarStyle: {
-            backgroundColor: c.surface,
+            backgroundColor: c.bg,
             borderTopColor: c.rule,
             borderTopWidth: 1,
             paddingTop: 8,
+            height: 60 + insets.bottom,
+            paddingBottom: insets.bottom + 6,
             elevation: 0,
           },
           tabBarLabelStyle: { fontSize: FontSize.tab, fontFamily: Font.medium },

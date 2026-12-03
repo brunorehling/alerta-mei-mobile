@@ -9,16 +9,31 @@ export function avisarLancamentosMudaram() {
   listeners.forEach(listener => listener())
 }
 
-export function useLancamentosMudaram(recarregar: () => void) {
+function useOuvinte(conjunto: Set<Listener>, recarregar: () => void) {
   const ref = useRef(recarregar)
   useEffect(() => {
     ref.current = recarregar
   })
   useEffect(() => {
     const listener = () => ref.current()
-    listeners.add(listener)
+    conjunto.add(listener)
     return () => {
-      listeners.delete(listener)
+      conjunto.delete(listener)
     }
-  }, [])
+  }, [conjunto])
+}
+
+export function useLancamentosMudaram(recarregar: () => void) {
+  useOuvinte(listeners, recarregar)
+}
+
+// "Já paguei" / "Desfazer" na tela do DAS: o card do Início precisa recarregar o próximo DAS
+const dasListeners = new Set<Listener>()
+
+export function avisarDasMudou() {
+  dasListeners.forEach(listener => listener())
+}
+
+export function useDasMudou(recarregar: () => void) {
+  useOuvinte(dasListeners, recarregar)
 }

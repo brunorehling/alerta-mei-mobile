@@ -31,3 +31,29 @@ export const dataCurta = (iso: string) => {
   const d = dataDoLancamento(iso)
   return `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3).toLowerCase()}`
 }
+
+/** Moeda completa ("R$ 1.234,56"). */
+export const brl = (val: number) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
+/** Data pura "AAAA-MM-DD" em "21/12/2026", sem passar por Date (evita cair no dia anterior pelo fuso). */
+export const dataPura = (iso: string) => {
+  const [ano, mes, dia] = iso.slice(0, 10).split('-')
+  return `${dia}/${mes}/${ano}`
+}
+
+/** Competência "AAAA-MM" por extenso: "novembro de 2026" (ou só "novembro" com comAno = false). */
+export const competenciaPorExtenso = (competencia: string, comAno = true) => {
+  const [ano, mes] = competencia.split('-')
+  const nome = MESES[Number(mes) - 1]?.toLowerCase() ?? competencia
+  return comAno ? `${nome} de ${ano}` : nome
+}
+
+/** Prazo do DAS a partir de diasParaVencimento, que já vem calculado pela API (negativo = atrasado). */
+export const prazoDas = (dias: number | null) => {
+  if (dias === null) return ''
+  if (dias === 0) return 'vence hoje'
+  if (dias === 1) return 'vence amanhã'
+  if (dias > 1) return `faltam ${dias} dias`
+  const atraso = Math.abs(dias)
+  return `${atraso} ${atraso === 1 ? 'dia' : 'dias'} de atraso`
+}
