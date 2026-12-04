@@ -32,7 +32,7 @@ export async function getEmpresas(): Promise<EmpresaResponse[]> {
 }
 export async function updateEmpresa(
   id: number,
-  payload: Partial<Omit<EmpresaPayload, 'cnpj'>>,
+  payload: Partial<EmpresaPayload>,
 ): Promise<EmpresaResponse> {
   const { data } = await api.put<EmpresaResponse>(`/empresas/${id}`, payload)
   return data

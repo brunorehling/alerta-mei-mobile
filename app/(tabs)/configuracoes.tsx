@@ -18,7 +18,7 @@ import type { AssinaturaStatus } from '../../services/assinatura'
 import { excluirConta, logout } from '../../services/auth'
 import { deleteCategoria } from '../../services/categorias'
 import { fmtInt } from '../../utils/format'
-import { formatarCNPJ } from '../../utils/cnpj'
+import { cnpjValido, formatarCNPJ, mascaraCNPJ } from '../../utils/cnpj'
 
 type Aba = 'empresa' | 'categorias' | 'alertas' | 'conta'
 type Filtro = 'TODOS' | 'RECEITA' | 'DESPESA'
@@ -143,8 +143,30 @@ function AbaEmpresa() {
   const [atividade, setAtividade] = useState(empresa?.atividade ?? '')
   const [editando, setEditando] = useState(false)
   const [salvando, setSalvando] = useState(false)
+  const [cnpj, setCnpj] = useState(empresa?.cnpj ? mascaraCNPJ(empresa.cnpj) : '')
+  const [editandoCnpj, setEditandoCnpj] = useState(false)
+  const [salvandoCnpj, setSalvandoCnpj] = useState(false)
+  const [erroCnpj, setErroCnpj] = useState('')
   const s = useStyles()
   const c = useColors()
+
+  // Vazio remove o CNPJ: ele é opcional e só serve para copiar no PGMEI
+  const salvarCnpj = async () => {
+    if (cnpj && !cnpjValido(cnpj)) {
+      setErroCnpj('CNPJ inválido')
+      return
+    }
+    setSalvandoCnpj(true)
+    try {
+      await atualizarEmpresa({ cnpj: cnpj || null })
+      setEditandoCnpj(false)
+      Alert.alert('Salvo', cnpj ? 'CNPJ atualizado.' : 'CNPJ removido.')
+    } catch (err) {
+      Alert.alert('Erro', mensagemDeErro(err, 'Não foi possível salvar o CNPJ. Tente novamente.'))
+    } finally {
+      setSalvandoCnpj(false)
+    }
+  }
 
   const salvar = async () => {
     setSalvando(true)
@@ -168,7 +190,44 @@ function AbaEmpresa() {
 
       <Cartao>
         <Linha label="Nome do titular" valor={user?.nome || '—'} />
-        <Linha label="CNPJ" valor={empresa?.cnpj ? formatarCNPJ(empresa.cnpj) : 'Não informado'} />
+        {editandoCnpj ? (
+          <View style={s.edicao}>
+            <Text style={s.linhaLabel}>CNPJ (opcional)</Text>
+            <TextInput
+              style={[s.input, erroCnpj ? { borderColor: c.vermelha } : null]}
+              value={cnpj}
+              onChangeText={t => { setCnpj(mascaraCNPJ(t)); setErroCnpj('') }}
+              placeholder="00.000.000/0000-00"
+              placeholderTextColor={c.faint}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              autoFocus
+            />
+            <Text style={erroCnpj ? s.erroCnpj : s.linhaDescricao}>
+              {erroCnpj || 'Só para copiar na hora de gerar o DAS. Apague para remover.'}
+            </Text>
+            <PrimaryButton label="Salvar" onPress={salvarCnpj} loading={salvandoCnpj} />
+            <TextButton
+              label="Cancelar"
+              tone="muted"
+              onPress={() => {
+                setCnpj(empresa?.cnpj ? mascaraCNPJ(empresa.cnpj) : '')
+                setErroCnpj('')
+                setEditandoCnpj(false)
+              }}
+            />
+          </View>
+        ) : (
+          <Linha
+            label="CNPJ"
+            valor={empresa?.cnpj ? formatarCNPJ(empresa.cnpj) : 'Toque para preencher (opcional)'}
+            onPress={() => {
+              // A empresa pode ter carregado depois da tela: parte sempre do CNPJ salvo
+              setCnpj(empresa?.cnpj ? mascaraCNPJ(empresa.cnpj) : '')
+              setEditandoCnpj(true)
+            }}
+          />
+        )}
         {editando ? (
           <View style={s.edicao}>
             <Text style={s.linhaLabel}>Ramo de atividade</Text>
@@ -740,6 +799,7 @@ const useStyles = createThemedStyles(c => ({
   linhaLabel: { fontFamily: Font.semibold, fontSize: FontSize.body, color: c.text },
   linhaValor: { fontFamily: Font.regular, fontSize: FontSize.base, color: c.text2, marginTop: 2 },
   linhaDescricao: { fontFamily: Font.regular, fontSize: FontSize.small, lineHeight: 18, color: c.muted, marginTop: 2 },
+  erroCnpj: { fontFamily: Font.regular, fontSize: FontSize.small, lineHeight: 18, color: c.vermelhaTxt, marginTop: 2 },
 
   edicao: { gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },
   input: {

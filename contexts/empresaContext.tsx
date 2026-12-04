@@ -11,7 +11,7 @@ interface EmpresaContextType {
   loading: boolean
   refetchCategorias: () => Promise<void>
   refetchEmpresa: () => Promise<void>
-  atualizarEmpresa: (dados: Partial<Omit<EmpresaPayload, 'cnpj'>>) => Promise<void>
+  atualizarEmpresa: (dados: Partial<EmpresaPayload>) => Promise<void>
 }
 
 const EmpresaContext = createContext<EmpresaContextType>({
@@ -46,7 +46,7 @@ export function EmpresaProvider({ children }: { children: React.ReactNode }) {
     refetchCategorias()
   }
 
-  const atualizarEmpresa = async (dados: Partial<Omit<EmpresaPayload, 'cnpj'>>) => {
+  const atualizarEmpresa = async (dados: Partial<EmpresaPayload>) => {
     if (!empresa) return
     const atualizada = await updateEmpresa(empresa.id, dados)
     setEmpresa(atualizada)
