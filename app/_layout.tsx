@@ -40,7 +40,7 @@ const navTheme = (dark: boolean) => {
   };
 };
 
-const TELAS_PUBLICAS = ['login', 'cadastro', 'esqueci-senha', 'recuperar-senha'];
+const TELAS_PUBLICAS = ['login', 'cadastro', 'esqueci-senha', 'recuperar-senha', 'termos', 'privacidade'];
 
 function NavigationContent() {
   const colorScheme = useColorScheme();
@@ -118,6 +118,8 @@ function NavigationContent() {
         <Stack.Screen name="lancamentos-offline" options={{ headerShown: false }} />
         <Stack.Screen name="open-finance" options={{ headerShown: false }} />
         <Stack.Screen name="das" options={{ headerShown: false }} />
+        <Stack.Screen name="termos" options={{ headerShown: false }} />
+        <Stack.Screen name="privacidade" options={{ headerShown: false }} />
       </Stack>
       <StatusBar style="auto" />
       {/* Barra de botões do Android escondida: aparece ao puxar a borda de baixo e some sozinha */}

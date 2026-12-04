@@ -396,6 +396,90 @@ export function Field({
   );
 }
 
+/** Checklist embaixo do campo de senha: vai marcando cada regra conforme a pessoa digita. */
+export function SenhaChecklist({ senha }: { senha?: string }) {
+  const s = useStyles();
+  const c = useColors();
+  const valor = senha ?? "";
+  const itens = [
+    { label: "8 caracteres", ok: valor.length >= 8 },
+    { label: "uma letra", ok: /\p{L}/u.test(valor) },
+    { label: "um número", ok: /\d/.test(valor) },
+  ];
+  return (
+    <View style={s.checklist} accessibilityLabel="Requisitos da senha">
+      {itens.map((i) => (
+        <View key={i.label} style={s.checkItem}>
+          <Feather
+            name={i.ok ? "check" : "circle"}
+            size={i.ok ? 14 : 10}
+            color={i.ok ? c.verdeTxt : c.faint}
+            style={s.checkIcone}
+          />
+          <Text style={[s.checkTexto, i.ok && { color: c.verdeTxt }]}>
+            {i.label}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Caixa de marcar com texto ao lado (o texto pode ter links). */
+export function Checkbox({
+  checked,
+  onChange,
+  children,
+  error,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  children: ReactNode;
+  error?: string;
+}) {
+  const s = useStyles();
+  const c = useColors();
+  return (
+    <View style={s.field}>
+      <View style={s.checkboxLinha}>
+        <Pressable
+          onPress={() => onChange(!checked)}
+          hitSlop={10}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked }}
+          style={[
+            s.checkbox,
+            checked && { backgroundColor: c.btnBg, borderColor: c.btnBg },
+            error && !checked ? { borderColor: c.vermelha } : null,
+          ]}
+        >
+          {checked ? <Feather name="check" size={15} color={c.btnFg} /> : null}
+        </Pressable>
+        <Text style={s.checkboxTexto} onPress={() => onChange(!checked)}>
+          {children}
+        </Text>
+      </View>
+      {error ? <Text style={s.fieldError}>{error}</Text> : null}
+    </View>
+  );
+}
+
+/** Link dentro de um texto corrido. */
+export function InlineLink({
+  label,
+  onPress,
+}: {
+  label: string;
+  onPress: () => void;
+}) {
+  const s = useStyles();
+  return (
+    <Text style={s.link} onPress={onPress} accessibilityRole="link" suppressHighlighting>
+      {label}
+    </Text>
+  );
+}
+
 export function FieldLabel({ children }: { children: ReactNode }) {
   const s = useStyles();
   return <Text style={s.fieldLabel}>{children}</Text>;
@@ -804,6 +888,42 @@ const useStyles = createThemedStyles((c) => ({
     fontSize: FontSize.label,
     color: c.vermelhaTxt,
     marginTop: 6,
+  },
+
+  checklist: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 14,
+    rowGap: 4,
+    marginTop: -6,
+    marginBottom: Spacing.lg,
+  },
+  checkItem: { flexDirection: "row", alignItems: "center", gap: 5 },
+  checkIcone: { width: 14, textAlign: "center" },
+  checkTexto: {
+    fontFamily: Font.regular,
+    fontSize: FontSize.label,
+    color: c.muted,
+  },
+
+  checkboxLinha: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: c.ruleStrong,
+    backgroundColor: c.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 1,
+  },
+  checkboxTexto: {
+    flex: 1,
+    fontFamily: Font.regular,
+    fontSize: FontSize.body,
+    lineHeight: 21,
+    color: c.text2,
   },
 
   row: {

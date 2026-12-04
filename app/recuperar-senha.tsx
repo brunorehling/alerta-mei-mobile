@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { isAxiosError } from 'axios'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Alert, View } from 'react-native'
 import { z } from 'zod'
-import { AuthShell, AuthTitle, Field, PrimaryButton, TextButton } from '../components/am'
+import { senhaForte } from '../utils/senha'
+import { AuthShell, AuthTitle, Field, PrimaryButton, SenhaChecklist, TextButton } from '../components/am'
 import { Spacing } from '../constants/theme'
+import { mensagemDeErro } from '../services/api'
 import { resetPassword } from '../services/auth'
 
 // Aceita tanto o token puro quanto o link completo do email (…/recuperar-senha?token=…)
@@ -17,7 +18,7 @@ const extrairToken = (texto: string) => {
 
 const schema = z.object({
   token: z.string().trim().min(1, 'Cole o link ou código recebido por email'),
-  novaSenha: z.string().min(8, 'Mínimo 8 caracteres'),
+  novaSenha: senhaForte,
   confirmarNovaSenha: z.string(),
 }).refine(data => data.novaSenha === data.confirmarNovaSenha, {
   message: 'As senhas não coincidem',
@@ -36,6 +37,7 @@ export default function RecuperarSenha() {
     defaultValues: { token: tokenDoLink, novaSenha: '', confirmarNovaSenha: '' },
   })
   const [carregando, setCarregando] = useState(false)
+  const novaSenha = useWatch({ control, name: 'novaSenha' })
 
   const onSubmit = async (dados: RecuperarSenhaForm) => {
     try {
@@ -45,8 +47,7 @@ export default function RecuperarSenha() {
         { text: 'OK', onPress: () => router.replace('/login') },
       ])
     } catch (err) {
-      const msg = isAxiosError(err) ? err.response?.data?.message : undefined
-      Alert.alert('Erro', msg ?? 'Não foi possível redefinir a senha. Tente novamente.')
+      Alert.alert('Erro', mensagemDeErro(err, 'Não foi possível redefinir a senha. Tente novamente.'))
     } finally {
       setCarregando(false)
     }
@@ -62,8 +63,9 @@ export default function RecuperarSenha() {
         )} />
       )}
       <Controller control={control} name="novaSenha" render={({ field: { onChange, value } }) => (
-        <Field label="Nova senha" placeholder="Mínimo 8 caracteres" secureTextEntry autoComplete="new-password" value={value} onChangeText={onChange} error={errors.novaSenha?.message} />
+        <Field label="Nova senha" placeholder="Letras e números, mínimo 8" secureTextEntry autoComplete="new-password" value={value} onChangeText={onChange} error={errors.novaSenha?.message} />
       )} />
+      <SenhaChecklist senha={novaSenha} />
       <Controller control={control} name="confirmarNovaSenha" render={({ field: { onChange, value } }) => (
         <Field label="Confirmar nova senha" placeholder="Repita a senha" secureTextEntry value={value} onChangeText={onChange} error={errors.confirmarNovaSenha?.message} />
       )} />

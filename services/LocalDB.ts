@@ -104,6 +104,12 @@ export function salvarLancamentoLocal(l: NovoLancamentoPendente) {
   notificar()
 }
 
+/** Apaga toda a fila offline (usado ao excluir a conta). */
+export function limparPendentes() {
+  getDb().runSync(`DELETE FROM lancamentos_pendentes`)
+  notificar()
+}
+
 export function removerPendente(id: number) {
   getDb().runSync(`DELETE FROM lancamentos_pendentes WHERE id = ?`, [id])
   notificar()

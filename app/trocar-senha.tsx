@@ -1,17 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Alert, View } from 'react-native'
 import { z } from 'zod'
-import { AuthShell, AuthTitle, Field, PrimaryButton, TextButton } from '../components/am'
+import { senhaForte } from '../utils/senha'
+import { AuthShell, AuthTitle, Field, PrimaryButton, SenhaChecklist, TextButton } from '../components/am'
 import { Spacing } from '../constants/theme'
 import { mensagemDeErro } from '../services/api'
 import { changePassword } from '../services/auth'
 
 const schema = z.object({
   senhaAtual: z.string().min(1, 'Informe a senha atual'),
-  novaSenha: z.string().min(8, 'Mínimo 8 caracteres'),
+  novaSenha: senhaForte,
   confirmarNovaSenha: z.string(),
 })
   .refine(d => d.novaSenha === d.confirmarNovaSenha, { message: 'As senhas não coincidem', path: ['confirmarNovaSenha'] })
@@ -25,6 +26,7 @@ export default function TrocarSenha() {
     defaultValues: { senhaAtual: '', novaSenha: '', confirmarNovaSenha: '' },
   })
   const [carregando, setCarregando] = useState(false)
+  const novaSenha = useWatch({ control, name: 'novaSenha' })
 
   const voltar = () => (router.canGoBack() ? router.back() : router.replace('/configuracoes'))
 
@@ -50,8 +52,9 @@ export default function TrocarSenha() {
         <Field label="Senha atual" secureTextEntry autoComplete="current-password" value={value} onChangeText={onChange} error={errors.senhaAtual?.message} />
       )} />
       <Controller control={control} name="novaSenha" render={({ field: { onChange, value } }) => (
-        <Field label="Nova senha" placeholder="Mínimo 8 caracteres" secureTextEntry autoComplete="new-password" value={value} onChangeText={onChange} error={errors.novaSenha?.message} />
+        <Field label="Nova senha" placeholder="Letras e números, mínimo 8" secureTextEntry autoComplete="new-password" value={value} onChangeText={onChange} error={errors.novaSenha?.message} />
       )} />
+      <SenhaChecklist senha={novaSenha} />
       <Controller control={control} name="confirmarNovaSenha" render={({ field: { onChange, value } }) => (
         <Field label="Confirmar nova senha" placeholder="Repita a nova senha" secureTextEntry autoComplete="new-password" value={value} onChangeText={onChange} error={errors.confirmarNovaSenha?.message} />
       )} />

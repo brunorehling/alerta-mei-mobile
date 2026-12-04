@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
 import {
-  Band, ChoiceChips, ErroCarga, PrimaryButton, Segmented, Sign, Skeleton, StateChip, TextButton, type Tone,
+  Band, ChoiceChips, ErroCarga, Field, PrimaryButton, Segmented, Sign, Skeleton, StateChip, TextButton, type Tone,
 } from '../../components/am'
 import CategoriaModal from '../../components/categoriaModal'
 import { Font, FontSize, LIMITE_MEI, Radius, Spacing } from '../../constants/theme'
@@ -15,7 +15,7 @@ import { useAlturaTeclado } from '../../hooks/use-teclado'
 import { getPreferenciasAlerta, updatePreferenciasAlerta, type PreferenciasAlerta } from '../../services/alertas'
 import { mensagemDeErro } from '../../services/api'
 import type { AssinaturaStatus } from '../../services/assinatura'
-import { logout } from '../../services/auth'
+import { excluirConta, logout } from '../../services/auth'
 import { deleteCategoria } from '../../services/categorias'
 import { fmtInt } from '../../utils/format'
 
@@ -470,8 +470,49 @@ function AbaConta() {
   const { user, refetchUser } = useAuth()
   const { assinatura, assinar } = useAssinatura()
   const [abrindoCheckout, setAbrindoCheckout] = useState(false)
+  // Exclusão em dois passos: primeiro o aviso, depois a senha
+  const [excluindo, setExcluindo] = useState(false)
+  const [senhaExclusao, setSenhaExclusao] = useState('')
+  const [erroExclusao, setErroExclusao] = useState<string>()
+  const [enviandoExclusao, setEnviandoExclusao] = useState(false)
   const s = useStyles()
   const c = useColors()
+
+  const pedirExclusao = () => {
+    Alert.alert(
+      'Excluir conta',
+      'Isso apaga para sempre sua conta, a empresa, os lançamentos, os pagamentos do DAS e as contas bancárias conectadas, e cancela a assinatura. Não dá para desfazer.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Continuar', style: 'destructive', onPress: () => setExcluindo(true) },
+      ],
+    )
+  }
+
+  const cancelarExclusao = () => {
+    setExcluindo(false)
+    setSenhaExclusao('')
+    setErroExclusao(undefined)
+  }
+
+  const confirmarExclusao = async () => {
+    if (!senhaExclusao) {
+      setErroExclusao('Informe sua senha')
+      return
+    }
+    setErroExclusao(undefined)
+    setEnviandoExclusao(true)
+    try {
+      await excluirConta(senhaExclusao)
+    } catch (err) {
+      setEnviandoExclusao(false)
+      setErroExclusao(mensagemDeErro(err, 'Não foi possível excluir a conta. Tente novamente.'))
+      return
+    }
+    // Armazenamento local já limpo; com o usuário nulo, o layout raiz leva para o login
+    Alert.alert('Conta excluída', 'Sua conta e seus dados foram apagados.')
+    await refetchUser()
+  }
 
   const iniciarAssinatura = async () => {
     setAbrindoCheckout(true)
@@ -559,6 +600,46 @@ function AbaConta() {
         </Pressable>
         <Text style={s.rodapeCentro}>Encerra a sessão neste dispositivo.</Text>
       </View>
+
+      <Cartao titulo="Documentos">
+        <Linha label="Termos de Uso" onPress={() => router.push('/termos')} />
+        <Linha label="Política de Privacidade" onPress={() => router.push('/privacidade')} ultimo />
+      </Cartao>
+
+      <Cartao titulo="Excluir conta">
+        {excluindo ? (
+          <View style={s.edicao}>
+            <Text style={s.linhaDescricao}>
+              Para confirmar, digite sua senha. Tudo será apagado na hora, inclusive neste aparelho.
+            </Text>
+            <Field
+              label="Senha"
+              secureTextEntry
+              autoComplete="current-password"
+              value={senhaExclusao}
+              onChangeText={setSenhaExclusao}
+              error={erroExclusao}
+              autoFocus
+            />
+            <Pressable
+              onPress={confirmarExclusao}
+              disabled={enviandoExclusao}
+              accessibilityRole="button"
+              style={[s.excluir, enviandoExclusao && { opacity: 0.5 }]}
+            >
+              <Text style={s.excluirTexto}>{enviandoExclusao ? 'Excluindo…' : 'Excluir minha conta para sempre'}</Text>
+            </Pressable>
+            <TextButton label="Cancelar" tone="muted" onPress={cancelarExclusao} />
+          </View>
+        ) : (
+          <Linha
+            label="Excluir minha conta"
+            descricao="Apaga sua conta e todos os dados. Não dá para desfazer."
+            onPress={pedirExclusao}
+            ultimo
+          />
+        )}
+      </Cartao>
     </>
   )
 }
@@ -691,6 +772,11 @@ const useStyles = createThemedStyles(c => ({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm,
   },
   sairTexto: { fontFamily: Font.semibold, fontSize: FontSize.base, color: c.vermelhaTxt },
+  excluir: {
+    height: 48, borderRadius: Radius.button, borderWidth: 1.5, borderColor: c.vermelha, backgroundColor: c.vermelhaSoft,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  excluirTexto: { fontFamily: Font.semibold, fontSize: FontSize.base, color: c.vermelhaTxt },
 
   rodape: {
     fontFamily: Font.regular, fontSize: FontSize.small, color: c.muted,

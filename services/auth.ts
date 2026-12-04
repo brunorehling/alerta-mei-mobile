@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { api } from './api'
+import { limparPendentes } from './LocalDB'
 import { limparDadosOffline } from './offlineCache'
 
 const USUARIO_KEY = 'usuario'
@@ -14,6 +15,7 @@ interface RegisterPayload {
   email: string
   senha: string
   confirmarSenha: string
+  aceiteTermos: true
 }
 
 interface AuthResponse {
@@ -99,4 +101,22 @@ export async function changePassword(payload: {
   const { data } = await api.post<AuthResponse & { message: string }>('/auth/change-password', payload)
   await AsyncStorage.setItem('token', data.token)
   return data.message
+}
+
+/**
+ * Exclui a conta no servidor (pede a senha atual) e apaga tudo o que o app guardou no aparelho:
+ * sessão, cache offline (AsyncStorage) e a fila de lançamentos do SQLite.
+ */
+export async function excluirConta(senha: string) {
+  await api.delete('/auth/me', { data: { senha } })
+  await limparArmazenamentoLocal()
+}
+
+export async function limparArmazenamentoLocal() {
+  await AsyncStorage.clear()
+  try {
+    limparPendentes()
+  } catch {
+    // Sem a tabela ainda (nunca usou o modo offline): nada a apagar
+  }
 }
