@@ -18,6 +18,7 @@ import type { AssinaturaStatus } from '../../services/assinatura'
 import { excluirConta, logout } from '../../services/auth'
 import { deleteCategoria } from '../../services/categorias'
 import { fmtInt } from '../../utils/format'
+import { formatarCNPJ } from '../../utils/cnpj'
 
 type Aba = 'empresa' | 'categorias' | 'alertas' | 'conta'
 type Filtro = 'TODOS' | 'RECEITA' | 'DESPESA'
@@ -162,12 +163,12 @@ function AbaEmpresa() {
     <>
       <Intro
         titulo="Dados da empresa"
-        texto="O que aparece nos relatórios e no DRE. O CNPJ é usado para conferir o limite anual."
+        texto="O que aparece nos relatórios e no DRE."
       />
 
       <Cartao>
         <Linha label="Nome do titular" valor={user?.nome || '—'} />
-        <Linha label="CNPJ" valor={empresa?.cnpj || '—'} />
+        <Linha label="CNPJ" valor={empresa?.cnpj ? formatarCNPJ(empresa.cnpj) : 'Não informado'} />
         {editando ? (
           <View style={s.edicao}>
             <Text style={s.linhaLabel}>Ramo de atividade</Text>
@@ -671,7 +672,7 @@ export default function Configuracoes() {
         <View style={s.perfilTextos}>
           <Text style={s.perfilNome} numberOfLines={1}>{user?.nome ?? ''}</Text>
           <Text style={s.perfilSub} numberOfLines={1}>
-            {empresa?.cnpj ?? user?.email ?? ''}
+            {empresa?.cnpj ? formatarCNPJ(empresa.cnpj) : user?.email ?? ''}
           </Text>
         </View>
       </View>

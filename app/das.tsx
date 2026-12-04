@@ -235,7 +235,7 @@ export default function Das() {
     );
   }
 
-  const { proximo, links, complementar } = resumo;
+  const { proximo, links, complementar, cnpj } = resumo;
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
@@ -262,11 +262,13 @@ export default function Das() {
               style={{ marginTop: Spacing.xl }}
             />
             <View style={s.acoes}>
-              <BotaoSecundario
-                icone={copiado ? "check" : "copy"}
-                label={copiado ? "CNPJ copiado" : "Copiar CNPJ"}
-                onPress={() => copiarCnpj(resumo.cnpj)}
-              />
+              {cnpj && (
+                <BotaoSecundario
+                  icone={copiado ? "check" : "copy"}
+                  label={copiado ? "CNPJ copiado" : "Copiar CNPJ"}
+                  onPress={() => copiarCnpj(cnpj)}
+                />
+              )}
               <BotaoSecundario
                 icone="check-square"
                 label="Já paguei"

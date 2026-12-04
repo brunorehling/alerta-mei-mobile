@@ -29,7 +29,7 @@ export function assinaturaExigida(erro: unknown) {
 export function mensagemDeErro(erro: unknown, padrao: string) {
   if (!isAxiosError(erro)) return padrao
   if (!erro.response) return 'Não foi possível conectar ao servidor. Verifique sua internet.'
-  const msg = erro.response.data?.message
+  const msg = erro.response.data?.message ?? erro.response.data?.error
   return typeof msg === 'string' && msg ? msg : padrao
 }
 

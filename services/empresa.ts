@@ -3,7 +3,7 @@ import { api } from './api'
 export interface EmpresaResponse {
   id: number
   nome: string
-  cnpj: string
+  cnpj: string | null
   tipo: string
   atividade: string
   tipoTributacao: 'COMERCIO' | 'INDUSTRIA' | 'SERVICO' | 'COMERCIO_SERVICO'
@@ -15,7 +15,7 @@ export interface EmpresaResponse {
 
 export interface EmpresaPayload {
   nome: string
-  cnpj: string
+  cnpj: string | null
   tipo: string
   atividade: string
   tipoTributacao: 'COMERCIO' | 'INDUSTRIA' | 'SERVICO' | 'COMERCIO_SERVICO'

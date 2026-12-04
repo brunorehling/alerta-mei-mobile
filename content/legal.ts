@@ -174,7 +174,7 @@ export const politicaDePrivacidade: DocumentoLegal = {
       paragrafos: [
         '2.1. O AlertaMEI trata os seguintes dados pessoais, para as finalidades indicadas:',
         'a) dados de cadastro (nome, e-mail e senha): criação da Conta e autenticação. A senha é armazenada somente na forma de hash criptográfico (bcrypt), que não permite recuperar a senha original;',
-        'b) dados da empresa (nome empresarial, CNPJ, atividade e regime de tributação): cálculo do limite de faturamento do MEI e do DAS;',
+        'b) dados da empresa (nome empresarial, atividade e regime de tributação): cálculo do limite de faturamento do MEI e do DAS; e o CNPJ, opcional, informado só para ser copiado na hora de gerar o DAS no portal da Receita;',
         'c) Lançamentos (valor, descrição, data, categoria e classificação como PJ ou PF): prestação da funcionalidade principal da Plataforma;',
         'd) registros de pagamento do DAS informados pelo Usuário: controle de guias pagas e em aberto;',
         'e) preferências de alerta e alertas gerados: envio de avisos sobre limite de faturamento e vencimentos;',

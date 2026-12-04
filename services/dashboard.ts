@@ -42,7 +42,7 @@ export interface CategoriaTransacao {
 export interface EmpresaTransacao {
   id: number
   nome: string
-  cnpj: string
+  cnpj: string | null
 }
 
 export interface TransacaoRecente {

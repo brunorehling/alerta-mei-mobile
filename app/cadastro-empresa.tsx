@@ -9,12 +9,12 @@ import { Spacing } from '../constants/theme'
 import { useEmpresa } from '../contexts/empresaContext'
 import { mensagemDeErro } from '../services/api'
 import { createEmpresa } from '../services/empresa'
+import { cnpjValido, mascaraCNPJ } from '../utils/cnpj'
 
 const schema = z.object({
   nome: z.string().min(2, 'Nome obrigatório'),
-  cnpj: z.string()
-    .min(14, 'CNPJ inválido')
-    .regex(/^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/, 'Formato: 00.000.000/0000-00'),
+  // Opcional: só serve para copiar na hora de gerar o DAS no PGMEI
+  cnpj: z.string().trim().refine(v => v === '' || cnpjValido(v), 'CNPJ inválido'),
   atividade: z.string().min(2, 'Descreva a atividade'),
   tipoTributacao: z.enum(['COMERCIO', 'INDUSTRIA', 'SERVICO', 'COMERCIO_SERVICO']),
 })
@@ -31,7 +31,7 @@ const tributacoes: { label: string; value: EmpresaForm['tipoTributacao'] }[] = [
 export default function CadastroEmpresa() {
   const { control, handleSubmit, formState: { errors }, watch, setValue } = useForm<EmpresaForm>({
     resolver: zodResolver(schema),
-    defaultValues: { tipoTributacao: 'SERVICO' },
+    defaultValues: { cnpj: '', tipoTributacao: 'SERVICO' },
   })
   const [carregando, setCarregando] = useState(false)
   const { refetchEmpresa } = useEmpresa()
@@ -40,7 +40,7 @@ export default function CadastroEmpresa() {
   const onSubmit = async (dados: EmpresaForm) => {
     try {
       setCarregando(true)
-      await createEmpresa({ ...dados, tipo: 'MEI' })
+      await createEmpresa({ ...dados, cnpj: dados.cnpj || null, tipo: 'MEI' })
       await refetchEmpresa()
       router.replace('/(tabs)')
     } catch (err) {
@@ -58,7 +58,7 @@ export default function CadastroEmpresa() {
         <Field label="Nome da empresa" placeholder="Ex.: Mercearia Silva" value={value} onChangeText={onChange} error={errors.nome?.message} />
       )} />
       <Controller control={control} name="cnpj" render={({ field: { onChange, value } }) => (
-        <Field label="CNPJ" placeholder="00.000.000/0000-00" keyboardType="numbers-and-punctuation" value={value} onChangeText={onChange} error={errors.cnpj?.message} />
+        <Field label="CNPJ (opcional)" placeholder="00.000.000/0000-00" autoCapitalize="characters" autoCorrect={false} value={value} onChangeText={t => onChange(mascaraCNPJ(t))} error={errors.cnpj?.message} />
       )} />
       <Controller control={control} name="atividade" render={({ field: { onChange, value } }) => (
         <Field label="Ramo de atividade" placeholder="Ex.: mecânica de veículos" value={value} onChangeText={onChange} error={errors.atividade?.message} />

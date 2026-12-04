@@ -33,7 +33,8 @@ export interface DasComplementar {
 export interface DasResumo {
   empresaId: number;
   ano: number;
-  cnpj: string;
+  /** null quando a empresa não tem CNPJ cadastrado */
+  cnpj: string | null;
   tipoTributacao: "COMERCIO" | "INDUSTRIA" | "SERVICO" | "COMERCIO_SERVICO";
   links: { pgmei: string; dasnSimei: string; portalEmpreendedor: string };
   proximo: CompetenciaDas | null;
