@@ -37,6 +37,7 @@ export async function login(payload: LoginPayload): Promise<AuthResponse> {
 export async function register(payload: RegisterPayload): Promise<AuthResponse> {
   const { data } = await api.post<AuthResponse>('/auth/register', payload)
   await AsyncStorage.setItem('token', data.token)
+  await AsyncStorage.setItem(USUARIO_KEY, JSON.stringify(data.usuario))
   return data
 }
 

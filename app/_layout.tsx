@@ -75,9 +75,13 @@ function NavigationContent() {
     if (tela === 'lancamentos-offline') {
       if (user) router.replace('/');
       else if (!tentouReautenticar.current) {
+        // Se continuar sem usuário, o `user` não muda e este efeito não roda de novo:
+        // por isso a ida para o login fica aqui, no resultado da tentativa.
         tentouReautenticar.current = true;
-        refetchUser();
-      } else router.replace('/login');
+        refetchUser().then(u => {
+          if (!u) router.replace('/login');
+        });
+      }
       return;
     }
 

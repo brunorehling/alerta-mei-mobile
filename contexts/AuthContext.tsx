@@ -11,32 +11,35 @@ interface User {
 interface AuthContextType {
   user: User | null
   loading: boolean
-  refetchUser: () => Promise<void>
+  refetchUser: () => Promise<User | null>
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
-  refetchUser: async () => {},
+  refetchUser: async () => null,
 })
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const buscarNoServidor = async () => {
+  const buscarNoServidor = async (): Promise<User | null> => {
+    let encontrado: User | null
     try {
-      setUser(await getMe())
+      encontrado = await getMe()
     } catch (erro) {
       // Token inválido/expirado: desloga. Erro de rede/servidor dormindo: mantém o usuário salvo.
       const status = isAxiosError(erro) ? erro.response?.status : undefined
       if (status === 401) {
         await esquecerSessao()
-        setUser(null)
+        encontrado = null
       } else {
-        setUser(await getUsuarioSalvo())
+        encontrado = await getUsuarioSalvo()
       }
     }
+    setUser(encontrado)
+    return encontrado
   }
 
   useEffect(() => {
@@ -62,12 +65,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   // Não liga o `loading` aqui: isso desmontaria toda a navegação enquanto espera o servidor
-  const refetchUser = async () => {
+  const refetchUser = async (): Promise<User | null> => {
     if (!(await isAuthenticated())) {
       setUser(null)
-      return
+      return null
     }
-    await buscarNoServidor()
+    return buscarNoServidor()
   }
 
   return (
